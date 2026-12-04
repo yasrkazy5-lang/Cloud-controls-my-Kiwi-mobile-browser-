@@ -2,7 +2,8 @@
   if (window.__claudeKiwiInstalled) return;
   window.__claudeKiwiInstalled = true;
 
-  const history = [];\n  const readCache = new Map();
+  const history = [];
+  const readCache = new Map();
   const log = (action, detail = "") => {
     history.push({ at: new Date().toISOString(), action, detail: String(detail).slice(0, 180) });
     if (history.length > 50) history.shift();
