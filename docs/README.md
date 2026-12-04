@@ -2,11 +2,14 @@
 
 ## Runtime setup (Termux / Android)
 
-From the repository root, run:
+From the repository root in Termux, run:
 
 ```bash
+cd ~/claude-kiwi
 bash scripts/start.sh
 ```
+
+If you cloned the repository into a different folder, replace `~/claude-kiwi` with that folder's path. The script is run from the repository root; it locates the `bridge/` folder automatically. You only need to start it once after opening Termux; it checks for already-running services before starting duplicates.
 
 The script checks Node.js/npm/curl, installs the bridge dependencies, starts the local Bridge on `127.0.0.1:8765`, starts MCP HTTP on `127.0.0.1:8787/mcp`, and starts a Cloudflare Quick Tunnel if one is not already running. It prints the current MCP connector URL.
 
