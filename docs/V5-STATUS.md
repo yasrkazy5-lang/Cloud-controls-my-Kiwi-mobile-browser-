@@ -4,7 +4,8 @@ Implemented in source on `main` (requires device testing):
 
 - Automatic content-script bridge reconnect with bounded backoff and heartbeat.
 - Low-token DOM-first reading with compact visible controls, safe current values, and credential redaction.
-- Blue field highlighting, an on-page user input box for non-secret details, a help/explanation panel, and a blindfolded assistant character saying “والله ما أشوف” when user input is needed.\n- Manual secret/CAPTCHA flow: highlights the actual website field, lets the user type directly into it, and waits for a Done confirmation without reading the secret.
+- Blue field highlighting, an on-page user input box for non-secret details, a help/explanation panel, and a blindfolded assistant character saying “والله ما أشوف” when user input is needed.
+- Manual secret/CAPTCHA flow: highlights the actual website field, lets the user type directly into it, and waits for a Done confirmation without reading the secret.
 - Router-safe changes: review all old/new values in an on-page confirmation, then approve before fields are changed and Save/Apply is clicked. Direct typing/filling on recognized router pages is blocked.
 - Click by CSS selector, coordinates, or visible button/link text.
 - Text entry, multi-field form filling, scrolling, keyboard events, and wait-for-visible-selector.
