@@ -1,5 +1,12 @@
 # Changelog
 
+## V6 development — speed and token optimization
+- Compact tab overview: active tab plus up to 8 summaries by default.
+- Lower default page-read limits and a 5-second read cache.
+- Event-driven result waiting replaces 500 ms polling loops.
+
+# Changelog
+
 ## V6.0.0 development — 2026-12-04
 
 - Added 30 browser-control additions and fixes; see [V6 release notes](docs/RELEASE_NOTES_V6.md).
