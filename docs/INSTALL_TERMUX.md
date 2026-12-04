@@ -1,6 +1,6 @@
 # تثبيت Claude Kiwi V6 على Android باستخدام Termux
 
-> تعليمات V6. لن يعمل رابط التثبيت النهائي إلا بعد نشر الإصدار `v6.0.0`.
+> تعليمات V6. هذه تعليمات تثبيت النسخة التجريبية `v6.0.0-beta.1`.
 
 ## متطلبات الهاتف
 
@@ -11,10 +11,10 @@
 
 ## تثبيت بأمر واحد
 
-بعد نشر V6، افتح Termux والصق:
+لتثبيت V6 Beta 1، افتح Termux والصق:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/yasrkazy5-lang/Cloud-controls-my-Kiwi-mobile-browser-/v6.0.0/scripts/install-termux.sh | bash
+curl -fsSL https://raw.githubusercontent.com/yasrkazy5-lang/Cloud-controls-my-Kiwi-mobile-browser-/v6.0.0-beta.1/scripts/install-termux.sh | bash
 ```
 
 سيُنشأ المشروع في `~/claude-kiwi-v6`، ويُثبّت Node.js LTS عند الحاجة وحزم Bridge. لا يحذف المثبّت مجلد `~/claude-kiwi` القديم، ويرفض الكتابة فوق مجلد V6 موجود.
