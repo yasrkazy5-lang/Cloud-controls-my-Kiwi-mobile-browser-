@@ -115,6 +115,32 @@
     move(r.left+r.width/2,r.top+r.height/2);setTimeout(()=>{box.remove();label.remove();},12000);log("highlight",selector);
     return {highlighted:true,tag:el.tagName,text:label.textContent,selector};
   };
+  const isRouterPage=()=>/^(https?:\/\/)?(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.|router\.|tplinkwifi\.net|tplinkmodem\.net|fritz\.box|asusrouter)/i.test(location.href);
+  const confirmAndFill=options=>new Promise(resolve=>{
+    setAssistantState("ينتظر موافقتك");
+    const fields=Array.isArray(options.fields)?options.fields:[];
+    const el=overlay("ck-confirm-fill",'<div style="background:#10283d;color:white;border:2px solid #e3a52b;border-radius:14px;padding:16px;width:min(430px,95%);max-height:80vh;overflow:auto"><h3 style="color:#ffd27a;margin-top:0">مراجعة تغييرات الإعدادات</h3><div id="ck-fill-list"></div><p id="ck-fill-reason"></p><button id="ck-fill-yes" style="padding:10px;background:#16834b;color:white;border:0;border-radius:8px">أوافق على تنفيذ التغييرات</button> <button id="ck-fill-no" style="padding:10px;background:#475569;color:white;border:0;border-radius:8px">رفض</button></div>');
+    const list=el.querySelector("#ck-fill-list");
+    for(const field of fields){const row=document.createElement("p");row.style.cssText="border-bottom:1px solid #486078;padding-bottom:8px;line-height:1.5";row.textContent=String(field.label||field.selector)+" | الحالي: "+String(field.oldValue??"غير معروف")+" | الجديد: "+String(field.newValue??"");list.appendChild(row);}
+    el.querySelector("#ck-fill-reason").textContent="السبب: "+String(options.reason||"تغيير إعدادات الراوتر/الموقع");
+    const finish=approved=>{
+      el.remove();setAssistantState("جاهز");
+      if(!approved){resolve({approved:false,cancelled:true});return;}
+      try{
+        const done=[];
+        for(const field of fields){
+          const target=find(field.selector);if(!target)throw new Error("الحقل غير موجود: "+field.selector);
+          if(target.matches?.('input[type="password"]'))throw new Error("كلمات المرور يجب إدخالها يدويًا في الموقع.");
+          if(target.tagName==="SELECT"){target.focus();target.value=String(field.newValue);target.dispatchEvent(new Event("input",{bubbles:true}));target.dispatchEvent(new Event("change",{bubbles:true}));}
+          else typeInto(target,String(field.newValue));
+          done.push(field.label||field.selector);
+        }
+        const save=find(options.saveSelector);if(!save)throw new Error("زر الحفظ غير موجود: "+options.saveSelector);
+        click(save,undefined,undefined,true);resolve({approved:true,updated:done,saved:true});
+      }catch(e){resolve({approved:true,saved:false,error:e.message});}
+    };
+    el.querySelector("#ck-fill-yes").onclick=()=>finish(true);el.querySelector("#ck-fill-no").onclick=()=>finish(false);
+  });
   const confirmAndClick=options=>new Promise(resolve=>{
     setAssistantState("ينتظر موافقتك");
     const el=overlay("ck-confirm-change",'<div style="background:#10283d;color:white;border:2px solid #e3a52b;border-radius:14px;padding:16px;width:min(390px,95%)"><h3 style="color:#ffd27a">تأكيد تغيير إعداد</h3><p id="ck-c-setting"></p><p id="ck-c-old"></p><p id="ck-c-new"></p><p id="ck-c-reason"></p><button id="ck-c-yes" style="padding:10px;background:#16834b;color:white;border:0;border-radius:8px">أوافق على التغيير</button> <button id="ck-c-no" style="padding:10px;background:#475569;color:white;border:0;border-radius:8px">رفض</button></div>');
@@ -133,13 +159,13 @@
       else if(a==="highlight")result=highlight(String(msg.selector||""));
       else if(a==="ask_user")result=await askUser(msg);
       else if(a==="explain")result=explain(msg);
-      else if(a==="confirm_change")result=await confirmAndClick(msg);
+      else if(a==="confirm_change")result=await confirmAndClick(msg);\n      else if(a==="confirm_fill")result=await confirmAndFill(msg);
       else if(a==="move"){move(Number(msg.x??innerWidth/2),Number(msg.y??innerHeight/2));result="cursor moved";}
       else if(a==="hide"){cursor.style.display="none";result="cursor hidden";}
       else if(a==="click"){const el=msg.selector?find(msg.selector):document.elementFromPoint(Number(msg.x??innerWidth/2),Number(msg.y??innerHeight/2));result=click(el,msg.x,msg.y);}
       else if(a==="click_text"){const wanted=String(msg.text||"").trim().toLowerCase();const el=[...document.querySelectorAll("a,button,[role=button],input[type=submit]")].find(e=>visible(e)&&(e.innerText||e.value||e.getAttribute("aria-label")||"").trim().toLowerCase().includes(wanted));result=click(el);}
-      else if(a==="type") result=typeInto(msg.selector?find(msg.selector):document.activeElement,String(msg.text??""));
-      else if(a==="fill_form"){const outcomes=[];for(const item of (msg.fields||[])){const el=find(item.selector);if(!el) {outcomes.push({selector:item.selector,ok:false,error:"not found"});continue;}try{if(el.tagName==="SELECT"){el.value=String(item.value);el.dispatchEvent(new Event("change",{bubbles:true}));}else typeInto(el,String(item.value));outcomes.push({selector:item.selector,ok:true});}catch(e){outcomes.push({selector:item.selector,ok:false,error:e.message});}}result=outcomes;}
+      else if(a==="type"){if(isRouterPage())throw new Error("Router settings require browser_confirm_and_fill_settings so you can review old and new values first.");result=typeInto(msg.selector?find(msg.selector):document.activeElement,String(msg.text??""));}
+      else if(a==="fill_form"){if(isRouterPage())throw new Error("Router settings require browser_confirm_and_fill_settings so you can review old and new values first.");const outcomes=[];for(const item of (msg.fields||[])){const el=find(item.selector);if(!el) {outcomes.push({selector:item.selector,ok:false,error:"not found"});continue;}try{if(el.tagName==="SELECT"){el.value=String(item.value);el.dispatchEvent(new Event("change",{bubbles:true}));}else typeInto(el,String(item.value));outcomes.push({selector:item.selector,ok:true});}catch(e){outcomes.push({selector:item.selector,ok:false,error:e.message});}}result=outcomes;}
       else if(a==="scroll"){setAssistantState("يمرر");const delta=msg.direction==="up"?-Math.abs(Number(msg.amount||550)):Math.abs(Number(msg.amount||550));window.scrollBy({top:delta,behavior:"smooth"});log("scroll",msg.direction);setAssistantState("جاهز");result="scrolled";}
       else if(a==="key"){setAssistantState("لوحة المفاتيح");const target=document.activeElement||document.body;const key=String(msg.key||"Enter");for(const type of ["keydown","keyup"])target.dispatchEvent(new KeyboardEvent(type,{key,bubbles:true,cancelable:true}));
       // Do not auto-submit forms; submission remains a separate user-approved action.
