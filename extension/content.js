@@ -55,38 +55,78 @@
     requestAnimationFrame(()=>{ring.style.width="46px";ring.style.height="46px";ring.style.opacity="0"});
     setTimeout(()=>ring.remove(),450);
     el.click(); log("click", el.tagName); readCache.clear(); setAssistantState("جاهز");
-    return {clicked:el.tagName,text:(el.innerText||el.getAttribute("aria-label")||"").slice(0,160)};
+    const link=el.closest("a[href]");
+    return {dispatched:true,element:el.tagName,text:(el.innerText||el.getAttribute("aria-label")||"").slice(0,160),href:link?.href||null,navigationExpected:!!link};
   };
   const read = (options = {}) => {
-    const cacheKey=JSON.stringify([location.href,options.selector||"",options.includeText!==false,options.textLimit||1800,options.limit||25]);
-    const cached=readCache.get(cacheKey);if(cached&&Date.now()-cached.at<2000)return cached.value;
+    const cacheKey=JSON.stringify([location.href,options.selector||"",options.includeText!==false,options.textLimit||1200,options.limit||15]);
+    const cached=readCache.get(cacheKey);if(cached&&Date.now()-cached.at<5000)return cached.value;
     const selector=options.selector||'a,button,input,textarea,select,[role="button"],[role="link"],[contenteditable="true"],summary';
     let elements=[];
-    try{elements=[...document.querySelectorAll(selector)].filter(visible).slice(0,Math.min(Number(options.limit||30),50));}
+    try{elements=[...document.querySelectorAll(selector)].filter(visible).slice(0,Math.min(Number(options.limit||15),30));}
     catch{throw new Error("Invalid CSS selector");}
     setAssistantState("يقرأ الصفحة");
     const result={url:location.href,title:document.title,interactive:elements.map(describe),truncated:elements.length>=Math.min(Number(options.limit||30),50)};
-    if(options.includeText!==false)result.text=(document.body?.innerText||"").slice(0,Math.min(Number(options.textLimit||2500),4000));
+    if(options.includeText!==false)result.text=(document.body?.innerText||"").slice(0,Math.min(Number(options.textLimit||1200),2500));
     setAssistantState("جاهز");
     readCache.set(cacheKey,{at:Date.now(),value:result});if(readCache.size>10)readCache.delete(readCache.keys().next().value);
     return result;
   };
+  const isSensitiveField = el => {
+    const type=String(el?.getAttribute?.("type")||"").toLowerCase();
+    const hint=[el?.getAttribute?.("name"),el?.getAttribute?.("autocomplete"),el?.getAttribute?.("aria-label"),el?.getAttribute?.("placeholder")].join(" ");
+    return type==="password" || /(pass(word)?|token|secret|otp|one.?time|auth|verification|security.?code)/i.test(hint);
+  };
+  const isEditableField = el => !!el && (
+    el.isContentEditable ||
+    el.matches?.('textarea,input:not([type="password"]):not([type="hidden"]):not([type="file"]),[role="textbox"],[role="searchbox"]')
+  );
+  const resolveTypeTarget = selector => {
+    if(selector){const el=find(selector);if(!el)throw new Error("Input not found: "+selector);return el;}
+    const active=document.activeElement;
+    if(isEditableField(active)&&visible(active)&&!isSensitiveField(active))return active;
+    const candidates=[...document.querySelectorAll('input:not([type="password"]):not([type="hidden"]):not([type="file"]),textarea,[role="textbox"],[role="searchbox"],[contenteditable="true"]')].filter(el=>visible(el)&&!el.disabled&&!el.readOnly&&!isSensitiveField(el));
+    if(!candidates.length)throw new Error("No visible editable field found. Click the intended field or provide a CSS selector.");
+    const score=el=>{
+      const hint=[el.type,el.name,el.id,el.placeholder,el.getAttribute("aria-label"),el.getAttribute("role")].join(" ").toLowerCase();
+      return (el.getAttribute("role")==="searchbox"?100:0)+(el.type==="search"?80:0)+(/search|بحث|query|keyword|^q$/.test(hint)?35:0)+(el.tagName==="TEXTAREA"?10:0)+(el===document.activeElement?50:0);
+    };
+    return candidates.sort((a,b)=>score(b)-score(a))[0];
+  };
   const typeInto = (el,text) => {
     setAssistantState("يكتب");
     if (!el) throw new Error("Input not found");
-    if (el.matches && el.matches('input[type="password"]')) throw new Error("Password entry is blocked; enter credentials manually.");
+    if(!isEditableField(el))throw new Error("Target is not an editable input, textarea, textbox or contenteditable field.");
+    if(isSensitiveField(el))throw new Error("Sensitive field blocked; enter passwords and verification codes manually.");
+    if(el.disabled||el.readOnly)throw new Error("Target field is disabled or read-only.");
+    const value=String(text??"");
     el.focus();
-    if (el.isContentEditable) el.textContent=text;
-    else if ("value" in el) {
-      const proto=el.tagName==="TEXTAREA"?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;
-      const setter=Object.getOwnPropertyDescriptor(proto,"value")?.set;
-      if(setter) setter.call(el,text); else el.value=text;
-    } else throw new Error("Target is not an input");
-    el.dispatchEvent(new Event("input",{bubbles:true}));
+    try{el.dispatchEvent(new InputEvent("beforeinput",{inputType:"insertText",data:value,bubbles:true,cancelable:true,composed:true}));}catch{}
+    if(el.isContentEditable){
+      const selection=window.getSelection();
+      const range=document.createRange();
+      range.selectNodeContents(el);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      let inserted=false;
+      try{inserted=document.execCommand("insertText",false,value);}catch{}
+      if(!inserted)el.textContent=value;
+    } else {
+      let proto=Object.getPrototypeOf(el), setter=null;
+      while(proto&&!setter){const descriptor=Object.getOwnPropertyDescriptor(proto,"value");if(descriptor?.set)setter=descriptor.set;proto=Object.getPrototypeOf(proto);}
+      if(!setter)throw new Error("Native value setter is unavailable for this field.");
+      setter.call(el,value);
+      try{el.setSelectionRange(value.length,value.length);}catch{}
+    }
+    try{el.dispatchEvent(new InputEvent("input",{inputType:"insertText",data:value,bubbles:true,composed:true}));}
+    catch{el.dispatchEvent(new Event("input",{bubbles:true,composed:true}));}
     el.dispatchEvent(new Event("change",{bubbles:true}));
-    log("type",el.tagName);
+    const actual=el.isContentEditable?(el.innerText||el.textContent||""):String(el.value??"");
+    if(actual!==value)throw new Error("Typing could not be verified; the website may be controlling this field.");
+    log("type",el.tagName+" verified "+value.length+" characters");
+    readCache.clear();
     setAssistantState("جاهز");
-    return "text entered";
+    return {typed:true,verified:true,tag:el.tagName.toLowerCase(),length:value.length};
   };
 
 
@@ -186,15 +226,40 @@
       else if(a==="history_forward"){history.forward();result="went forward";}
       else if(a==="click"){const el=msg.selector?find(msg.selector):document.elementFromPoint(Number(msg.x??innerWidth/2),Number(msg.y??innerHeight/2));result=click(el,msg.x,msg.y);}
       else if(a==="click_text"){const wanted=String(msg.text||"").trim().toLowerCase();const el=[...document.querySelectorAll("a,button,[role=button],input[type=submit]")].find(e=>visible(e)&&(e.innerText||e.value||e.getAttribute("aria-label")||"").trim().toLowerCase().includes(wanted));result=click(el);}
-      else if(a==="type"){if(isRouterPage())throw new Error("Router settings require browser_confirm_and_fill_settings so you can review old and new values first.");result=typeInto(msg.selector?find(msg.selector):document.activeElement,String(msg.text??""));}
+      else if(a==="type"){if(isRouterPage())throw new Error("Router settings require browser_confirm_and_fill_settings so you can review old and new values first.");result=typeInto(resolveTypeTarget(msg.selector),String(msg.text??""));}
       else if(a==="fill_form"){if(isRouterPage())throw new Error("Router settings require browser_confirm_and_fill_settings so you can review old and new values first.");const outcomes=[];for(const item of (msg.fields||[])){const el=find(item.selector);if(!el) {outcomes.push({selector:item.selector,ok:false,error:"not found"});continue;}try{if(el.tagName==="SELECT"){el.value=String(item.value);el.dispatchEvent(new Event("change",{bubbles:true}));}else typeInto(el,String(item.value));outcomes.push({selector:item.selector,ok:true});}catch(e){outcomes.push({selector:item.selector,ok:false,error:e.message});}}result=outcomes;}
       else if(a==="scroll"){setAssistantState("يمرر");const delta=msg.direction==="up"?-Math.abs(Number(msg.amount||550)):Math.abs(Number(msg.amount||550));window.scrollBy({top:delta,behavior:"smooth"});log("scroll",msg.direction);setAssistantState("جاهز");result="scrolled";}
+      else if(a==="scroll_metrics"){const root=document.scrollingElement||document.documentElement;result={scrollX:window.scrollX,scrollY:window.scrollY,scrollWidth:root.scrollWidth,scrollHeight:root.scrollHeight,clientWidth:root.clientWidth,clientHeight:root.clientHeight,maxScrollY:Math.max(0,root.scrollHeight-root.clientHeight)};}
+      else if(a==="wheel"){const deltaX=Number(msg.deltaX||0),deltaY=Number(msg.deltaY||0);if(!Number.isFinite(deltaX)||!Number.isFinite(deltaY)||(!deltaX&&!deltaY))throw new Error("A non-zero deltaX or deltaY is required");const x=Math.min(Math.max(Number(msg.x??innerWidth/2),0),innerWidth-1),y=Math.min(Math.max(Number(msg.y??innerHeight/2),0),innerHeight-1);const target=document.elementFromPoint(x,y)||document;const event=new WheelEvent("wheel",{deltaX,deltaY,bubbles:true,cancelable:true,clientX:x,clientY:y});const accepted=target.dispatchEvent(event);window.scrollBy({left:deltaX,top:deltaY,behavior:"auto"});result={dispatched:true,synthetic:true,deltaX,deltaY,scrollY:window.scrollY,defaultPrevented:!accepted||event.defaultPrevented};log("wheel",deltaY);}
+
       else if(a==="key"){setAssistantState("لوحة المفاتيح");const target=document.activeElement||document.body;const key=String(msg.key||"Enter");for(const type of ["keydown","keyup"])target.dispatchEvent(new KeyboardEvent(type,{key,bubbles:true,cancelable:true}));
       // Do not auto-submit forms; submission remains a separate user-approved action.
       result="key dispatched: "+key;log("key",key);setAssistantState("جاهز");}
       else if(a==="wait"){setAssistantState("ينتظر");const selector=String(msg.selector||"");const timeout=Math.min(Math.max(Number(msg.timeout||10000),100),30000);const start=Date.now();while(Date.now()-start<timeout){const el=find(selector);if(el&&visible(el)){result={found:true,selector};break;}await new Promise(r=>setTimeout(r,200));}if(!result)throw new Error("Timed out waiting for "+selector);setAssistantState("جاهز");log("wait",selector);}
       else if(a==="history") result=history.slice(-30);
-      else throw new Error("Unsupported page action: "+a);
+      else if(a==="find_text"){
+        const wanted=String(msg.text||"").trim();if(!wanted)throw new Error("Search text is empty");
+        const needle=msg.caseSensitive?wanted:wanted.toLowerCase();
+        const matches=[...document.querySelectorAll("body *")].filter(el=>visible(el)&&el.children.length===0).filter(el=>{const t=(el.innerText||el.textContent||"").trim();return msg.caseSensitive?t.includes(needle):t.toLowerCase().includes(needle);}).slice(0,Math.min(Number(msg.limit||20),50));
+        result={count:matches.length,matches:matches.map(el=>({tag:el.tagName.toLowerCase(),text:(el.innerText||el.textContent||"").trim().slice(0,240),selector:el.id?"#"+CSS.escape(el.id):el.tagName.toLowerCase()}))};
+      }
+      else if(a==="read_selection"){result={text:String(window.getSelection()?.toString()||"").slice(0,5000)};}
+      else if(a==="extract_links"){const limit=Math.min(Math.max(Number(msg.limit||50),1),100);result=[...document.querySelectorAll("a[href]")].filter(visible).slice(0,limit).map(a=>({text:(a.innerText||a.getAttribute("aria-label")||"").trim().slice(0,180),url:a.href,title:a.title||""}));}
+      else if(a==="extract_images"){const limit=Math.min(Math.max(Number(msg.limit||40),1),100);result=[...document.images].filter(visible).slice(0,limit).map(i=>({src:i.currentSrc||i.src,alt:i.alt||"",width:i.naturalWidth,height:i.naturalHeight}));}
+      else if(a==="extract_tables"){result=[...document.querySelectorAll("table")].slice(0,10).map((table,index)=>({index,caption:table.caption?.innerText||"",rows:[...table.rows].slice(0,25).map(row=>[...row.cells].slice(0,12).map(cell=>(cell.innerText||"").trim().slice(0,300)))}));}
+      else if(a==="page_metadata"){const meta=n=>document.querySelector('meta[name="'+n+'"],meta[property="'+n+'"]')?.content||"";result={url:location.href,title:document.title,description:meta("description")||meta("og:description"),siteName:meta("og:site_name"),image:meta("og:image"),canonical:document.querySelector('link[rel="canonical"]')?.href||"",language:document.documentElement.lang||"",published:meta("article:published_time")};}
+      else if(a==="form_fields"){result=[...document.querySelectorAll("input,textarea,select,button")].filter(visible).slice(0,100).map((el,index)=>{const type=(el.type||el.tagName).toLowerCase(),sensitive=isSensitiveField(el);return {index,tag:el.tagName.toLowerCase(),type,name:el.name||"",id:el.id||"",label:el.labels?.[0]?.innerText||el.getAttribute("aria-label")||el.placeholder||"",required:!!el.required,disabled:!!el.disabled,sensitive,value:sensitive?"[REDACTED]":(el.tagName==="SELECT"?el.value:("value" in el?String(el.value||"").slice(0,120):""))};});}
+      else if(a==="focus_field"){const el=find(msg.selector);if(!el)throw new Error("Element not found");if(isSensitiveField(el))throw new Error("Sensitive fields must be handled manually");el.scrollIntoView({behavior:"smooth",block:"center"});el.focus();result={focused:true,tag:el.tagName};}
+      else if(a==="clear_field"){if(isRouterPage())throw new Error("Router settings require explicit review and approval.");const el=find(msg.selector);if(!el)throw new Error("Element not found");if(isSensitiveField(el))throw new Error("Sensitive fields cannot be cleared automatically");if(!isEditableField(el))throw new Error("Target is not editable");typeInto(el,"");result={cleared:true};}
+      else if(a==="select_option"){if(isRouterPage())throw new Error("Router settings require explicit review and approval.");const el=find(msg.selector);if(!el||el.tagName!=="SELECT")throw new Error("SELECT element not found");if(el.disabled)throw new Error("SELECT is disabled");const value=String(msg.value??"");if(![...el.options].some(o=>o.value===value))throw new Error("Option value not found");const setter=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"value")?.set;setter?setter.call(el,value):el.value=value;el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));result={selected:true,value,label:el.options[el.selectedIndex]?.text||""};}
+      else if(a==="set_checked"){if(isRouterPage())throw new Error("Router settings require explicit review and approval.");const el=find(msg.selector);if(!el||!el.matches('input[type="checkbox"],input[type="radio"],[role="checkbox"],[role="switch"]'))throw new Error("Checkbox or switch not found");const checked=!!msg.checked;if("checked" in el){const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"checked")?.set;setter?setter.call(el,checked):el.checked=checked;}else el.setAttribute("aria-checked",String(checked));el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));result={checked};}
+      else if(a==="scroll_to_text"){const wanted=String(msg.text||"").trim().toLowerCase();if(!wanted)throw new Error("Text is empty");const el=[...document.querySelectorAll("body *")].find(e=>visible(e)&&e.children.length===0&&(e.innerText||e.textContent||"").toLowerCase().includes(wanted));if(!el)throw new Error("Text not found");el.scrollIntoView({behavior:"smooth",block:"center"});result={scrolled:true,text:(el.innerText||el.textContent||"").trim().slice(0,200)};}
+      else if(a==="scroll_to_selector"){const el=find(msg.selector);if(!el)throw new Error("Element not found");el.scrollIntoView({behavior:"smooth",block:msg.block||"center"});result={scrolled:true,selector:msg.selector};}
+      else if(a==="wait_text"){const wanted=String(msg.text||"").trim().toLowerCase();if(!wanted)throw new Error("Text is empty");const timeout=Math.min(Math.max(Number(msg.timeout||10000),100),30000),start=Date.now();while(Date.now()-start<timeout){const el=[...document.querySelectorAll("body *")].find(e=>visible(e)&&e.children.length===0&&(e.innerText||e.textContent||"").toLowerCase().includes(wanted));if(el){result={found:true,text:(el.innerText||el.textContent||"").trim().slice(0,200)};break;}await new Promise(r=>setTimeout(r,250));}if(!result)throw new Error("Timed out waiting for text: "+wanted);}
+      else if(a==="get_element_text"){const el=find(msg.selector);if(!el)throw new Error("Element not found");result={text:(el.innerText||el.textContent||"").trim().slice(0,Math.min(Number(msg.limit||3000),10000))};}
+      else if(a==="count_elements"){try{result={count:document.querySelectorAll(msg.selector).length};}catch{throw new Error("Invalid CSS selector");}}
+      else if(a==="read_jsonld"){result=[...document.querySelectorAll('script[type="application/ld+json"]')].slice(0,20).map(s=>{try{return JSON.parse(s.textContent);}catch{return {parseError:true,preview:s.textContent.slice(0,500)};}});}
+            else throw new Error("Unsupported page action: "+a);
       sendResponse({ok:true,result});
     })().catch(e=>sendResponse({ok:false,error:e.message}));
     return true;

@@ -1,13 +1,18 @@
-name: Validate and package V5
+name: Validate and package versioned releases
+
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
 permissions:
   contents: write
+
 jobs:
-  syntax:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,33 +30,46 @@ jobs:
         run: node -e "JSON.parse(require('fs').readFileSync('extension/manifest.json','utf8'))"
       - name: Install bridge dependencies
         run: npm install --prefix bridge --ignore-scripts --no-audit --no-fund
-      - name: Package V5 release
+      - name: Determine package name
+        id: package
+        shell: bash
         run: |
-          zip -r Claude-Kiwi-V5.zip extension bridge scripts docs README.md
-          mkdir -p releases
-          cp Claude-Kiwi-V5.zip releases/Claude-Kiwi-V5.zip
-      - name: Upload V5 package artifact
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+            MAJOR="${VERSION%%.*}"
+            echo "name=Claude-Kiwi-V${MAJOR}.zip" >> "$GITHUB_OUTPUT"
+            echo "major=${MAJOR}" >> "$GITHUB_OUTPUT"
+            echo "is_release=true" >> "$GITHUB_OUTPUT"
+            if [[ "$VERSION" == *-* ]]; then
+              echo "is_prerelease=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "is_prerelease=false" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "name=Claude-Kiwi-Development.zip" >> "$GITHUB_OUTPUT"
+            echo "major=development" >> "$GITHUB_OUTPUT"
+            echo "is_release=false" >> "$GITHUB_OUTPUT"
+            echo "is_prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Package source
+        run: |
+          zip -r "${{ steps.package.outputs.name }}" extension bridge scripts docs README.md CHANGELOG.md
+      - name: Upload package artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Claude-Kiwi-V5
-          path: Claude-Kiwi-V5.zip
+          name: Claude-Kiwi-${{ steps.package.outputs.major }}
+          path: ${{ steps.package.outputs.name }}
           if-no-files-found: error
           retention-days: 30
-      - name: Publish V5 GitHub Release
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      - name: Publish tagged GitHub Release
+        if: ${{ steps.package.outputs.is_release == 'true' }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v5.0.0
-          name: Claude Kiwi V5.0.0
-          body_path: docs/RELEASE_NOTES_V5.md
-          files: Claude-Kiwi-V5.zip
-          make_latest: true
+          tag_name: ${{ github.ref_name }}
+          name: Claude Kiwi ${{ github.ref_name }}
+          body_path: docs/RELEASE_NOTES_V${{ steps.package.outputs.major }}.md
+          files: ${{ steps.package.outputs.name }}
+          prerelease: ${{ steps.package.outputs.is_prerelease == 'true' }}
+          make_latest: ${{ steps.package.outputs.is_prerelease != 'true' }}
           generate_release_notes: false
-          overwrite_files: true
           fail_on_unmatched_files: true
-      - name: Commit ZIP into repository
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        uses: stefanzweifel/git-auto-commit-action@v5
-        with:
-          commit_message: "chore(release): publish Claude Kiwi V5 ZIP"
-          file_pattern: releases/Claude-Kiwi-V5.zip
