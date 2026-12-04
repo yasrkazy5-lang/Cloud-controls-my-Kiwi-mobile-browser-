@@ -2,6 +2,14 @@ let pollingTask=null,pollingController=null;
 const bridgePorts=new Set();
 let emergencyStopped=false;
 
+const SEARCH_ENGINES = {
+  google: "https://www.google.com/search?q=",
+  bing: "https://www.bing.com/search?q=",
+  duckduckgo: "https://duckduckgo.com/?q=",
+  brave: "https://search.brave.com/search?q=",
+  ecosia: "https://www.ecosia.org/search?q="
+};
+
 function sleep(ms,signal){return new Promise((resolve,reject)=>{if(signal.aborted)return reject(new Error("aborted"));const t=setTimeout(resolve,ms);signal.addEventListener("abort",()=>{clearTimeout(t);reject(new Error("aborted"));},{once:true});});}
 async function activeTabId(){const tabs=await chrome.tabs.query({active:true,lastFocusedWindow:true});if(!tabs[0]?.id)throw new Error("No active tab");return tabs[0].id;}
 async function pageCommand(command){
@@ -32,6 +40,24 @@ async function researchTabs(urls){
   return results;
 }
 async function handleCommand(command){
+  if(command.action==="set_search_engine"){
+    const engine=String(command.engine||"");
+    if(!Object.prototype.hasOwnProperty.call(SEARCH_ENGINES,engine))throw new Error("Unsupported search engine");
+    await chrome.storage.local.set({claudeKiwiSearchEngine:engine});
+    return {saved:true,engine};
+  }
+  if(command.action==="search"){
+    const query=String(command.query||"").trim();
+    if(!query)throw new Error("Search query is empty");
+    const stored=await chrome.storage.local.get("claudeKiwiSearchEngine");
+    const engine=command.engine||stored.claudeKiwiSearchEngine||"google";
+    const base=SEARCH_ENGINES[engine];
+    if(!base)throw new Error("Unsupported search engine");
+    const id=command.tabId??await activeTabId();
+    const url=base+encodeURIComponent(query);
+    await chrome.tabs.update(id,{url});
+    return {searching:true,engine,tabId:id,url};
+  }
   if(command.action==="research_tabs")return researchTabs(command.urls);
   if(command.action==="tabs_list")return (await chrome.tabs.query({})).map(t=>({id:t.id,title:t.title,url:t.url,active:t.active}));
   if(command.action==="tab_open"){const t=await chrome.tabs.create({url:command.url,active:command.active!==false});return {id:t.id,url:t.url};}
