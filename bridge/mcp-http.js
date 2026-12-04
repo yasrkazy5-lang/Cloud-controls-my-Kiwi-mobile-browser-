@@ -16,7 +16,7 @@ async function browserCommand(action,extra={}){
  throw new Error("Browser response timeout after 90 seconds");
 }
 function createServer(){
- const s=new McpServer({name:"claude-kiwi-browser",version:"5.0.0"});
+ const s=new McpServer({name:"claude-kiwi-browser",version:"6.0.0-beta.1"});
  function tool(name,desc,schema,action){s.tool(name,desc,schema,async args=>{try{return{content:[{type:"text",text:JSON.stringify(await browserCommand(action,args))}]};}catch(e){return{isError:true,content:[{type:"text",text:e.message}]};}});}
  tool("browser_read","Low-token page inspection. Returns title, URL and compact visible controls. Can limit to a CSS selector and cap body text.",{selector:z.string().optional(),includeText:z.boolean().optional(),textLimit:z.number().int().min(0).max(5000).optional(),limit:z.number().int().min(1).max(60).optional()},"read");
  tool("browser_highlight","Scroll to a page field and outline it in blue with its label.",{selector:z.string()},"highlight");
