@@ -2,13 +2,32 @@
 
 ## Current baseline
 
-The local V4 setup uses:
+V4 remains the preserved local baseline. V5 development is committed on the `main` branch.
+
+The runtime uses:
 - Kiwi Browser extension (Manifest V3)
 - Node.js bridge on `127.0.0.1:8765`
 - MCP HTTP server on `127.0.0.1:8787/mcp`
 - Cloudflare Tunnel for remote MCP access
 
 Keep the bridge, MCP server, and tunnel configuration separate. Never publish live tunnel URLs, bearer tokens, or other credentials in this repository.
+
+## V5.0.0 — automatic bridge reconnection
+
+- Content scripts reconnect their `kiwi-bridge` port automatically after a disconnect.
+- Reconnection uses bounded exponential backoff (500 ms to 10 seconds).
+- A lightweight heartbeat is sent every 20 seconds while a page is open.
+- The background worker aborts its pending long-poll request when the last connected page disconnects, then starts polling again after a page reconnects.
+- Page navigation creates a fresh content-script connection automatically.
+- Existing V4 page actions and popup behavior are retained.
+
+### Known boundaries
+
+- The extension must be reloaded once after installing this update so Kiwi loads the new files.
+- Pages already open before the extension reload may need one normal refresh to load the updated content script.
+- Browser-internal pages (such as `kiwi://`) and restricted pages cannot host content scripts.
+- This update improves bridge reconnection; it does not yet implement full multi-tab command routing.
+- Actual reliability must still be verified on the user's Kiwi/Android build.
 
 ## V5 roadmap
 
@@ -36,4 +55,4 @@ Automatic mode is the default interaction style, but it must not silently perfor
 
 ## Troubleshooting
 
-When the extension stops polling the bridge, first reload the extension from `kiwi://extensions`, then check the bridge status endpoint. Avoid restarting unrelated services unless diagnostics show they are affected.
+After updating the extension, reload it once from `kiwi://extensions`. Then open or refresh a normal website tab. The content script should reconnect to the local bridge automatically. Check `http://127.0.0.1:8765/status` from Termux; `waitingBrowsers` should be greater than zero while a normal page is open.
