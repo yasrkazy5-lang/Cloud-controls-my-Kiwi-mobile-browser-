@@ -9,70 +9,48 @@ cd ~/claude-kiwi
 bash scripts/start.sh
 ```
 
-If you cloned the repository into a different folder, replace `~/claude-kiwi` with that folder's path. The script is run from the repository root; it locates the `bridge/` folder automatically. You only need to start it once after opening Termux; it checks for already-running services before starting duplicates.
+If you cloned the repository into a different folder, replace `~/claude-kiwi` with that folder's path. The script locates the `bridge/` folder automatically and avoids starting duplicate services.
 
-The script checks Node.js/npm/curl, installs the bridge dependencies, starts the local Bridge on `127.0.0.1:8765`, starts MCP HTTP on `127.0.0.1:8787/mcp`, and starts a Cloudflare Quick Tunnel if one is not already running. It prints the current MCP connector URL.
+The script starts the local Bridge on `127.0.0.1:8765`, MCP HTTP on `127.0.0.1:8787/mcp`, and a Cloudflare Quick Tunnel. It prints the current MCP connector URL.
 
-Stop processes started and tracked by this script with:
+Stop tracked services with:
 
 ```bash
 bash scripts/stop.sh
 ```
 
-Logs are written to `logs/`; PID files are written to `.pids/`. Quick Tunnel URLs are temporary and may change after a restart. Never commit tunnel URLs, tokens, or credentials. If Cloudflared installation fails because Termux package signatures cannot be verified, repair the Termux package/keyring configuration; do not disable signature verification.
+Logs are written to `logs/`; PID files are written to `.pids/`. Quick Tunnel URLs are temporary and may change after restart. Never commit tunnel URLs, tokens, or credentials.
 
-## Current baseline
+## Bridge connection recovery
 
-V4 remains the preserved local baseline. V5 development is in progress on `main`.
+The extension's content script automatically reconnects its `kiwi-bridge` Port after disconnects, using a bounded retry delay (500 ms up to 10 seconds) and a heartbeat every 20 seconds. The background worker cancels its pending long-poll request when the last page disconnects and starts polling again when a page reconnects.
 
-The runtime uses:
-- Kiwi Browser extension (Manifest V3)
-- Node.js bridge on `127.0.0.1:8765`
-- MCP HTTP server on `127.0.0.1:8787/mcp`
-- Cloudflare Tunnel for remote MCP access
+The extension popup now includes:
+- **فحص الاتصال وإصلاحه تلقائيًا** — checks Bridge status and `waitingBrowsers`. If the Bridge is running, no browser is waiting, and the queue is empty, it asks permission before refreshing the active normal website tab and waits for reconnection.
+- **معلومات الاتصال وحل المشاكل** — shows the recovery steps below.
 
-## V5.0.0 — automatic bridge reconnection
+### What the status values mean
 
-- Content scripts reconnect their `kiwi-bridge` port after a disconnect.
-- Reconnection uses bounded backoff (500 ms to 10 seconds).
-- A lightweight heartbeat is sent every 20 seconds while a page is open.
-- The background worker aborts its pending long-poll request when the last connected page disconnects.
-- Page navigation creates a fresh content-script connection.
-- Existing V4 page actions and popup behavior are retained.
+- `waitingBrowsers: 1` or higher: at least one extension page is waiting for the next command.
+- `waitingBrowsers: 0`: no active long-poll request from the extension; check the page and extension connection.
+- `queued: N`: N commands are waiting in Bridge memory. Do not reconnect blindly when N is greater than zero; queued commands may execute as soon as the browser reconnects.
+- `savedResults: N`: results waiting to be collected by MCP.
 
-Known boundaries:
-- Reload the extension once after installing an update.
-- Pages open before reload may need one normal refresh.
-- Browser-internal and restricted pages cannot host content scripts.
-- Full multi-tab command routing is not implemented yet.
-- Reconnection still requires real-device testing.
+### Manual recovery steps
 
-## V5 roadmap
+1. Open a normal website tab such as Google. Browser-internal pages like `kiwi://extensions` cannot host the content script.
+2. Open the extension popup and run **فحص الاتصال وإصلاحه تلقائيًا**.
+3. If the Bridge is unavailable, open Termux in the project directory and run `bash scripts/start.sh`.
+4. If the popup reports no browser connection, save any unsent work in the current page and approve the one-tab refresh when prompted.
+5. If it still fails, open `kiwi://extensions`, reload Claude Kiwi once, then refresh the normal website tab.
+6. Recheck `http://127.0.0.1:8765/status`. A healthy connected page should make `waitingBrowsers` greater than zero.
 
-1. Smart page reading: interactive elements, labels, selectors, coordinates, concise output.
-2. Tab management: create, switch, close, and track tabs independently.
-3. Parallel research with bounded concurrency and per-tab context.
-4. Visible blue cursor, click feedback, and live activity log.
-5. Compact assistant character with truthful activity states.
-6. Emergency Stop that cancels queued work and prevents new actions.
-7. DOM-first reading, targeted extraction, caching, and screenshots only when needed.
-8. Automated tests for each feature before release.
+**Do not restart Bridge as the first fix.** The queue and saved results are in memory; restarting Bridge clears them. The popup repair does not restart Bridge and refuses to refresh automatically when `queued` is greater than zero.
 
-## Safety behavior
+## Safety and limitations
 
-Automatic mode must still require explicit approval before payments, purchases, destructive operations, sending messages/forms, or submitting passwords and authentication codes.
-
-## Release checklist
-
-- [ ] Test on Kiwi Browser for Android.
-- [ ] Confirm V4 commands still work.
-- [ ] Test automatic reconnect.
-- [ ] Test tab management and page targeting.
-- [ ] Test screenshot capture.
-- [ ] Test emergency Stop.
-- [ ] Verify no secrets or personal data are committed.
-- [ ] Update version, changelog, and installation instructions.
-
-## Troubleshooting
-
-After updating the extension, reload it once from `kiwi://extensions`, then open or refresh a normal website tab. Check `http://127.0.0.1:8765/status`; `waitingBrowsers` should be greater than zero while a normal page is open.
+- A page refresh can discard unsaved form content; the popup asks for confirmation first.
+- Restricted browser pages cannot run extension content scripts.
+- Automatic reconnection does not bypass user approval for sensitive actions.
+- Passwords, OTPs, and CAPTCHA responses remain manual.
+- Real-device testing on Kiwi for Android is still required after packaging a new ZIP.
