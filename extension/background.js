@@ -60,7 +60,7 @@ async function handleCommand(command){
   }
   if(command.action==="tab_duplicate"){const t=await chrome.tabs.duplicate(Number(command.tabId));return {id:t.id,url:t.url,title:t.title};}
   if(command.action==="tab_reload"){const id=command.tabId??await activeTabId();await chrome.tabs.reload(id,{bypassCache:!!command.bypassCache});return {reloading:true,tabId:id};}
-  if(command.action==="tab_info"){const id=command.tabId??await activeTabId();const t=await chrome.tabs.get(id);const zoom=await chrome.tabs.getZoom(id);return {id:t.id,url:t.url,title:t.title,status:t.status,active:t.active,pinned:t.pinned,muted:!!t.mutedInfo?.muted,zoom};}
+  if(command.action==="tab_info"){const id=command.tabId??await activeTabId();const t=await chrome.tabs.get(id);const zoom=await chrome.tabs.getZoom(id);const scroll=await pageCommand({action:"scroll_metrics",tabId:id}).catch(()=>null);return {id:t.id,url:t.url,title:t.title,status:t.status,active:t.active,pinned:t.pinned,muted:!!t.mutedInfo?.muted,zoom,scroll};}
   if(command.action==="tab_set_zoom"){const id=command.tabId??await activeTabId();const zoom=Number(command.zoom);if(!Number.isFinite(zoom)||zoom<0.25||zoom>5)throw new Error("Zoom must be between 0.25 and 5");await chrome.tabs.setZoom(id,zoom);return {tabId:id,zoom};}
   if(command.action==="tab_get_zoom"){const id=command.tabId??await activeTabId();return {tabId:id,zoom:await chrome.tabs.getZoom(id)};}
   if(command.action==="tab_mute"){const id=command.tabId??await activeTabId();await chrome.tabs.update(id,{muted:!!command.muted});return {tabId:id,muted:!!command.muted};}
@@ -81,7 +81,7 @@ async function handleCommand(command){
   if(command.action==="tab_close"){await chrome.tabs.remove(Number(command.tabId));return {closed:Number(command.tabId)};}
   if(command.action==="navigate"){const id=command.tabId??await activeTabId();await chrome.tabs.update(id,{url:command.url});return {navigating:true,tabId:id,url:command.url};}
   if(command.action==="go_back"||command.action==="go_forward"){const id=command.tabId??await activeTabId();await pageCommand({action:command.action==="go_back"?"history_back":"history_forward",tabId:id});return {navigated:command.action,tabId:id};}
-  if(command.action==="screenshot"){const id=command.tabId??await activeTabId();const t=await chrome.tabs.get(id);if(!t.active)await chrome.tabs.update(id,{active:true});await new Promise(resolve=>setTimeout(resolve,250));const dataUrl=await chrome.tabs.captureVisibleTab(t.windowId,{format:"jpeg",quality:65});return {dataUrl,tabId:id};}
+  if(command.action==="screenshot"){const id=command.tabId??await activeTabId();const t=await chrome.tabs.get(id);if(!t.url||/^(chrome|kiwi|about|edge):\/\//i.test(t.url))throw new Error("Screenshot is unavailable for browser-internal pages");if(!t.active)await chrome.tabs.update(id,{active:true});let active=false;for(let i=0;i<20;i++){const current=await chrome.tabs.query({active:true,windowId:t.windowId});if(current[0]?.id===id){active=true;break;}await new Promise(resolve=>setTimeout(resolve,100));}if(!active)throw new Error("Could not activate the requested tab for screenshot capture");try{const dataUrl=await chrome.tabs.captureVisibleTab(t.windowId,{format:"jpeg",quality:65});if(!dataUrl||!dataUrl.startsWith("data:image/"))throw new Error("Browser returned an empty screenshot");return {dataUrl,tabId:id};}catch(e){throw new Error("Screenshot capture failed for tab "+id+": "+e.message);}}
   return pageCommand(command);
 }
 async function pollBridge(signal){
