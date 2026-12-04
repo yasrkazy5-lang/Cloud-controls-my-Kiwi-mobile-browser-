@@ -111,7 +111,7 @@
       try{inserted=document.execCommand("insertText",false,value);}catch{}
       if(!inserted)el.textContent=value;
     } else {
-      let proto=el, setter=null;
+      let proto=Object.getPrototypeOf(el), setter=null;
       while(proto&&!setter){const descriptor=Object.getOwnPropertyDescriptor(proto,"value");if(descriptor?.set)setter=descriptor.set;proto=Object.getPrototypeOf(proto);}
       if(!setter)throw new Error("Native value setter is unavailable for this field.");
       setter.call(el,value);
