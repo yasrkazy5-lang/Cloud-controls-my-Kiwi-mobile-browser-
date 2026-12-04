@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Claude Kiwi Controller",
-  "version": "5.0.0",
-  "description": "Claude browser control with automatic bridge reconnection, visual cursor and release updates",
+  "version": "6.0.2",
+  "description": "Claude browser control with automatic bridge reconnection, visual cursor and V6 Beta 2 browser control",
   "permissions": ["tabs", "storage", "scripting"],
   "host_permissions": ["<all_urls>", "http://127.0.0.1/*", "https://api.github.com/*"],
   "background": {"service_worker": "background.js"},
