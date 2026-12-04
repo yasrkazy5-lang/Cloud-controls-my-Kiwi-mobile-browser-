@@ -8,7 +8,7 @@ async function pageCommand(command){
   if(emergencyStopped)throw new Error("Emergency STOP is active. Resume explicitly before sending commands.");
   const tabId=command.tabId??await activeTabId();
   const tab=await chrome.tabs.get(tabId);
-  if(!tab||!tab.url||/^(chrome|kiwi|about|edge):\\/\\//i.test(tab.url))throw new Error("This browser page does not allow extension scripting");
+  if(!tab||!tab.url||/^(chrome|kiwi|about|edge):\/\//i.test(tab.url))throw new Error("This browser page does not allow extension scripting");
   await chrome.scripting.executeScript({target:{tabId},files:["content.js"]});
   return chrome.tabs.sendMessage(tabId,command);
 }
