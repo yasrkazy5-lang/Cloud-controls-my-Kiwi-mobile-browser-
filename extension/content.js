@@ -133,14 +133,84 @@
       }
 
       sendResponse({ ok: true, result });
-    } catch (e) {
-      sendResponse({ ok: false, error: e.message });
+    } catch (error) {
+      sendResponse({ ok: false, error: error.message });
     }
     return true;
   });
 })();
 
-if (!window.__claudeKiwiBridgePort) {
-  window.__claudeKiwiBridgePort =
-    chrome.runtime.connect({name:"kiwi-bridge"});
-}
+// Keep the bridge port alive and reconnect automatically after navigation,
+// service-worker restarts, or temporary runtime disconnects.
+(() => {
+  if (window.__claudeKiwiReconnectStarted) return;
+  window.__claudeKiwiReconnectStarted = true;
+
+  let port = null;
+  let retryTimer = null;
+  let heartbeatTimer = null;
+  let retryDelay = 500;
+  let stopped = false;
+
+  function clearHeartbeat() {
+    if (heartbeatTimer) clearInterval(heartbeatTimer);
+    heartbeatTimer = null;
+  }
+
+  function scheduleReconnect() {
+    if (stopped || retryTimer) return;
+    clearHeartbeat();
+
+    retryTimer = setTimeout(() => {
+      retryTimer = null;
+      connect();
+    }, retryDelay);
+
+    retryDelay = Math.min(Math.round(retryDelay * 1.7), 10000);
+  }
+
+  function connect() {
+    if (stopped || port) return;
+
+    try {
+      const nextPort = chrome.runtime.connect({ name: "kiwi-bridge" });
+      port = nextPort;
+
+      nextPort.onMessage.addListener(message => {
+        if (message?.type === "heartbeat_ack") {
+          retryDelay = 500;
+        }
+      });
+
+      nextPort.onDisconnect.addListener(() => {
+        if (port === nextPort) port = null;
+        scheduleReconnect();
+      });
+
+      heartbeatTimer = setInterval(() => {
+        if (!port) return;
+        try {
+          port.postMessage({ type: "heartbeat", at: Date.now() });
+        } catch {
+          if (port === nextPort) port = null;
+          scheduleReconnect();
+        }
+      }, 20000);
+
+      retryDelay = 500;
+    } catch {
+      port = null;
+      scheduleReconnect();
+    }
+  }
+
+  connect();
+
+  window.addEventListener("pagehide", () => {
+    stopped = true;
+    if (retryTimer) clearTimeout(retryTimer);
+    clearHeartbeat();
+    try { port?.disconnect(); } catch {}
+    port = null;
+  }, { once: true });
+})();
