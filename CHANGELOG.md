@@ -1,5 +1,15 @@
 # Changelog
 
+## V6.0.0 development — 2026-12-04
+
+- Added 30 browser-control additions and fixes; see [V6 release notes](docs/RELEASE_NOTES_V6.md).
+- Improved automatic target detection and verified text entry for search boxes, textareas, and modern editable fields.
+- Added configurable web search providers and structured page extraction tools.
+- Added expanded tab management, zoom, mute, pin, and loading-wait tools.
+- Added one-command Termux installation into a separate `~/claude-kiwi-v6` folder.
+- Added Android installation guide and version-tag-only release packaging to preserve V5.
+- **Not yet published:** source validation and real-device testing are still required.
+
 ## Connection diagnostics and recovery — 2026-12-04
 
 - Added an in-extension Bridge status check and waitingBrowsers diagnostics.
