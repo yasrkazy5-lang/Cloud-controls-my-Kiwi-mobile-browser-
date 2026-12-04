@@ -1,5 +1,13 @@
 # Changelog
 
+## Connection diagnostics and recovery — 2026-12-04
+
+- Added an in-extension Bridge status check and waitingBrowsers diagnostics.
+- Added a user-approved active-tab refresh recovery path when the Bridge is healthy and the command queue is empty.
+- Prevented automatic page refresh while queued commands exist, avoiding accidental execution of stale commands.
+- Added Arabic in-popup troubleshooting instructions and documented the previous Port/polling disconnect failure.
+- The published V5 ZIP still needs to be rebuilt from the updated extension source before distribution.
+
 ## Runtime update — 2026-12-04
 
 - Increased the Cloudflare Quick Tunnel URL wait window to 45 seconds.
