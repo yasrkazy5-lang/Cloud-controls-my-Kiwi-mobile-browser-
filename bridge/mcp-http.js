@@ -29,6 +29,8 @@ function createServer(){
  tool("browser_tab_open","Open a URL in a new tab.",{url:z.string().url(),active:z.boolean().optional()},"tab_open");
  tool("browser_tab_switch","Switch to a tab by ID.",{tabId:z.number()},"tab_switch");
  tool("browser_tab_close","Close a tab by ID.",{tabId:z.number()},"tab_close");
+ tool("browser_search","Search the web in the current tab using the configured search provider. This navigates to search results; it does not type into Kiwi's browser chrome.",{query:z.string().min(1).max(500),engine:z.enum(["google","bing","duckduckgo","brave","ecosia"]).optional(),tabId:z.number().optional()},"search");
+ tool("browser_set_search_engine","Set the search provider used by browser_search when no engine is supplied.",{engine:z.enum(["google","bing","duckduckgo","brave","ecosia"])},"set_search_engine");
  tool("browser_navigate","Navigate the selected/current tab to a URL.",{url:z.string().url(),tabId:z.number().optional()},"navigate");
  tool("browser_back","Go back in the selected/current tab.",{tabId:z.number().optional()},"go_back");
  tool("browser_forward","Go forward in the selected/current tab.",{tabId:z.number().optional()},"go_forward");
