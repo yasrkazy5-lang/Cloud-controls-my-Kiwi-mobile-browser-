@@ -32,7 +32,8 @@ async function researchTabs(urls){
   return results;
 }
 async function handleCommand(command){
-  if(command.action==="research_tabs")return researchTabs(command.urls);\n  if(command.action==="tabs_list")return (await chrome.tabs.query({})).map(t=>({id:t.id,title:t.title,url:t.url,active:t.active}));
+  if(command.action==="research_tabs")return researchTabs(command.urls);
+  if(command.action==="tabs_list")return (await chrome.tabs.query({})).map(t=>({id:t.id,title:t.title,url:t.url,active:t.active}));
   if(command.action==="tab_open"){const t=await chrome.tabs.create({url:command.url,active:command.active!==false});return {id:t.id,url:t.url};}
   if(command.action==="tab_switch"){await chrome.tabs.update(Number(command.tabId),{active:true});return {switched:Number(command.tabId)};}
   if(command.action==="tab_close"){await chrome.tabs.remove(Number(command.tabId));return {closed:Number(command.tabId)};}
