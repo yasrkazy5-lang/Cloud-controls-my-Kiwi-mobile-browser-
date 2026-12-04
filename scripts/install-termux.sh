@@ -2,9 +2,8 @@
 set -Eeuo pipefail
 
 REPO="yasrkazy5-lang/Cloud-controls-my-Kiwi-mobile-browser-"
-REF="${1:-v6.0.0}"
+REF="${1:-v6.0.0-beta.1}"
 TARGET="$HOME/claude-kiwi-v6"
-ARCHIVE_URL="https://github.com/$REPO/archive/refs/tags/$REF.tar.gz"
 
 say() { printf '\n[Claude Kiwi Installer] %s\n' "$*"; }
 fail() { say "ERROR: $*"; exit 1; }
@@ -23,7 +22,7 @@ trap cleanup EXIT
 
 mkdir -p "$TARGET"
 say "Downloading Claude Kiwi $REF..."
-if ! curl -fL --retry 3 --connect-timeout 20 "$ARCHIVE_URL" | tar -xz --strip-components=1 -C "$TARGET"; then
+if ! curl -fL --retry 3 --connect-timeout 20 "https://github.com/$REPO/archive/refs/tags/$REF.tar.gz" | tar -xz --strip-components=1 -C "$TARGET"; then
   rm -rf "$TARGET"
   fail "Download or extraction failed. Check the release tag and internet connection."
 fi
