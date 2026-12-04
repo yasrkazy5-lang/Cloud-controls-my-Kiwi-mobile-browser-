@@ -174,7 +174,8 @@
       const a=msg.action; let result=null;
       if(a==="read") result=read(msg.options||msg);
       else if(a==="highlight")result=highlight(String(msg.selector||""));
-      else if(a==="ask_user")result=await askUser(msg);\n      else if(a==="manual_entry")result=await manualEntry(msg);
+      else if(a==="ask_user")result=await askUser(msg);
+      else if(a==="manual_entry")result=await manualEntry(msg);
       else if(a==="explain")result=explain(msg);
       else if(a==="confirm_change")result=await confirmAndClick(msg);
       else if(a==="confirm_fill")result=await confirmAndFill(msg);
