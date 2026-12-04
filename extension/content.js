@@ -31,6 +31,8 @@
   const move = (x,y) => { cursor.style.display="block"; cursor.style.left=x+"px"; cursor.style.top=y+"px"; };
   const click = (el,x,y) => {
     if (!el) throw new Error("Element not found");
+    const actionLabel=(el.innerText||el.value||el.getAttribute("aria-label")||"").trim().toLowerCase();
+    if (el.matches("button[type=submit],input[type=submit]") || /^(pay|purchase|buy|delete|remove|send|submit|confirm payment|place order)/i.test(actionLabel)) throw new Error("Sensitive action blocked: complete this action manually after reviewing it.");
     const r=el.getBoundingClientRect(); x ??= r.left+r.width/2; y ??= r.top+r.height/2;
     move(x,y);
     const ring=document.createElement("div");
@@ -48,6 +50,7 @@
   };
   const typeInto = (el,text) => {
     if (!el) throw new Error("Input not found");
+    if (el.matches && el.matches('input[type="password"]')) throw new Error("Password entry is blocked; enter credentials manually.");
     el.focus();
     if (el.isContentEditable) el.textContent=text;
     else if ("value" in el) {
