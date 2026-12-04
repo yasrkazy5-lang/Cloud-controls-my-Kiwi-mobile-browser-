@@ -27,7 +27,7 @@ async function pollBridge(signal){
     try{
       const r=await fetch("http://127.0.0.1:8765/next",{cache:"no-store",signal});
       if(!r.ok)throw new Error("Bridge HTTP "+r.status);
-      const cmd=await r.json();if(!cmd?.id)continue;
+      const cmd=await r.json();if(cmd?.stopped){await sleep(1000,signal);continue;}if(!cmd?.id)continue;
       let result;
       try{result=await handleCommand(cmd);}catch(e){result={ok:false,error:e.message};}
       if(signal.aborted)break;
