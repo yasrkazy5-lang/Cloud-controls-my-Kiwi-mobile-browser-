@@ -12,8 +12,27 @@ async function pageCommand(command){
   await chrome.scripting.executeScript({target:{tabId},files:["content.js"]});
   return chrome.tabs.sendMessage(tabId,command);
 }
+async function waitForTabComplete(tabId,timeout=20000){
+  const current=await chrome.tabs.get(tabId);
+  if(current.status==="complete")return;
+  await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>{chrome.tabs.onUpdated.removeListener(listener);reject(new Error("Page load timeout for tab "+tabId));},timeout);
+    function listener(id,info){if(id===tabId&&info.status==="complete"){clearTimeout(timer);chrome.tabs.onUpdated.removeListener(listener);resolve();}}
+    chrome.tabs.onUpdated.addListener(listener);
+  });
+}
+async function researchTabs(urls){
+  if(!Array.isArray(urls)||urls.length<1||urls.length>4)throw new Error("Provide 1 to 4 URLs");
+  const results=new Array(urls.length);let next=0;
+  async function worker(){while(true){const index=next++;if(index>=urls.length)return;let tab;
+    try{tab=await chrome.tabs.create({url:urls[index],active:false});await waitForTabComplete(tab.id);results[index]={tabId:tab.id,...await pageCommand({action:"read",tabId:tab.id})};}
+    catch(e){results[index]={url:urls[index],tabId:tab?.id,error:e.message};}
+  }}
+  await Promise.all(Array.from({length:Math.min(2,urls.length)},worker));
+  return results;
+}
 async function handleCommand(command){
-  if(command.action==="tabs_list")return (await chrome.tabs.query({})).map(t=>({id:t.id,title:t.title,url:t.url,active:t.active}));
+  if(command.action==="research_tabs")return researchTabs(command.urls);\n  if(command.action==="tabs_list")return (await chrome.tabs.query({})).map(t=>({id:t.id,title:t.title,url:t.url,active:t.active}));
   if(command.action==="tab_open"){const t=await chrome.tabs.create({url:command.url,active:command.active!==false});return {id:t.id,url:t.url};}
   if(command.action==="tab_switch"){await chrome.tabs.update(Number(command.tabId),{active:true});return {switched:Number(command.tabId)};}
   if(command.action==="tab_close"){await chrome.tabs.remove(Number(command.tabId));return {closed:Number(command.tabId)};}
