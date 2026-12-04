@@ -58,15 +58,15 @@
     return {clicked:el.tagName,text:(el.innerText||el.getAttribute("aria-label")||"").slice(0,160)};
   };
   const read = (options = {}) => {
-    const cacheKey=JSON.stringify([location.href,options.selector||"",options.includeText!==false,options.textLimit||1800,options.limit||25]);
-    const cached=readCache.get(cacheKey);if(cached&&Date.now()-cached.at<2000)return cached.value;
+    const cacheKey=JSON.stringify([location.href,options.selector||"",options.includeText!==false,options.textLimit||1200,options.limit||15]);
+    const cached=readCache.get(cacheKey);if(cached&&Date.now()-cached.at<5000)return cached.value;
     const selector=options.selector||'a,button,input,textarea,select,[role="button"],[role="link"],[contenteditable="true"],summary';
     let elements=[];
-    try{elements=[...document.querySelectorAll(selector)].filter(visible).slice(0,Math.min(Number(options.limit||30),50));}
+    try{elements=[...document.querySelectorAll(selector)].filter(visible).slice(0,Math.min(Number(options.limit||15),30));}
     catch{throw new Error("Invalid CSS selector");}
     setAssistantState("يقرأ الصفحة");
     const result={url:location.href,title:document.title,interactive:elements.map(describe),truncated:elements.length>=Math.min(Number(options.limit||30),50)};
-    if(options.includeText!==false)result.text=(document.body?.innerText||"").slice(0,Math.min(Number(options.textLimit||2500),4000));
+    if(options.includeText!==false)result.text=(document.body?.innerText||"").slice(0,Math.min(Number(options.textLimit||1200),2500));
     setAssistantState("جاهز");
     readCache.set(cacheKey,{at:Date.now(),value:result});if(readCache.size>10)readCache.delete(readCache.keys().next().value);
     return result;
