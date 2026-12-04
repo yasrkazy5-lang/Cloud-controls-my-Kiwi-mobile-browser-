@@ -55,7 +55,8 @@
     requestAnimationFrame(()=>{ring.style.width="46px";ring.style.height="46px";ring.style.opacity="0"});
     setTimeout(()=>ring.remove(),450);
     el.click(); log("click", el.tagName); readCache.clear(); setAssistantState("جاهز");
-    return {clicked:el.tagName,text:(el.innerText||el.getAttribute("aria-label")||"").slice(0,160)};
+    const link=el.closest("a[href]");
+    return {dispatched:true,element:el.tagName,text:(el.innerText||el.getAttribute("aria-label")||"").slice(0,160),href:link?.href||null,navigationExpected:!!link};
   };
   const read = (options = {}) => {
     const cacheKey=JSON.stringify([location.href,options.selector||"",options.includeText!==false,options.textLimit||1200,options.limit||15]);
@@ -228,6 +229,9 @@
       else if(a==="type"){if(isRouterPage())throw new Error("Router settings require browser_confirm_and_fill_settings so you can review old and new values first.");result=typeInto(resolveTypeTarget(msg.selector),String(msg.text??""));}
       else if(a==="fill_form"){if(isRouterPage())throw new Error("Router settings require browser_confirm_and_fill_settings so you can review old and new values first.");const outcomes=[];for(const item of (msg.fields||[])){const el=find(item.selector);if(!el) {outcomes.push({selector:item.selector,ok:false,error:"not found"});continue;}try{if(el.tagName==="SELECT"){el.value=String(item.value);el.dispatchEvent(new Event("change",{bubbles:true}));}else typeInto(el,String(item.value));outcomes.push({selector:item.selector,ok:true});}catch(e){outcomes.push({selector:item.selector,ok:false,error:e.message});}}result=outcomes;}
       else if(a==="scroll"){setAssistantState("يمرر");const delta=msg.direction==="up"?-Math.abs(Number(msg.amount||550)):Math.abs(Number(msg.amount||550));window.scrollBy({top:delta,behavior:"smooth"});log("scroll",msg.direction);setAssistantState("جاهز");result="scrolled";}
+      else if(a==="scroll_metrics"){const root=document.scrollingElement||document.documentElement;result={scrollX:window.scrollX,scrollY:window.scrollY,scrollWidth:root.scrollWidth,scrollHeight:root.scrollHeight,clientWidth:root.clientWidth,clientHeight:root.clientHeight,maxScrollY:Math.max(0,root.scrollHeight-root.clientHeight)};}
+      else if(a==="wheel"){const deltaX=Number(msg.deltaX||0),deltaY=Number(msg.deltaY||0);if(!Number.isFinite(deltaX)||!Number.isFinite(deltaY)||(!deltaX&&!deltaY))throw new Error("A non-zero deltaX or deltaY is required");const x=Math.min(Math.max(Number(msg.x??innerWidth/2),0),innerWidth-1),y=Math.min(Math.max(Number(msg.y??innerHeight/2),0),innerHeight-1);const target=document.elementFromPoint(x,y)||document;const event=new WheelEvent("wheel",{deltaX,deltaY,bubbles:true,cancelable:true,clientX:x,clientY:y});const accepted=target.dispatchEvent(event);window.scrollBy({left:deltaX,top:deltaY,behavior:"auto"});result={dispatched:true,synthetic:true,deltaX,deltaY,scrollY:window.scrollY,defaultPrevented:!accepted||event.defaultPrevented};log("wheel",deltaY);}
+
       else if(a==="key"){setAssistantState("لوحة المفاتيح");const target=document.activeElement||document.body;const key=String(msg.key||"Enter");for(const type of ["keydown","keyup"])target.dispatchEvent(new KeyboardEvent(type,{key,bubbles:true,cancelable:true}));
       // Do not auto-submit forms; submission remains a separate user-approved action.
       result="key dispatched: "+key;log("key",key);setAssistantState("جاهز");}
