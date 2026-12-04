@@ -1,3 +1,8 @@
+## V6.0.0-beta.1 — 2026-12-04
+- First public beta candidate for Kiwi Android testing.
+- Includes compact tab listing, lower-token page reads, cached reads, and long-poll result delivery.
+- Final release is blocked on real-device testing and remote endpoint security review.
+
 # Changelog
 
 ## V6 development — speed and token optimization
