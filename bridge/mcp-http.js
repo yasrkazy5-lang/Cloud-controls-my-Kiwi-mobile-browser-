@@ -47,12 +47,12 @@ function createServer(){
  tool("browser_back","Go back in the selected/current tab.",{tabId:z.number().optional()},"go_back");
  tool("browser_forward","Go forward in the selected/current tab.",{tabId:z.number().optional()},"go_forward");
  tool("browser_find_text","Find visible text on the active page and return matching snippets.",{text:z.string().min(1),caseSensitive:z.boolean().optional(),limit:z.number().int().min(1).max(50).optional(),tabId:z.number().optional()},"find_text");
- tool("browser_read_selection","Read text currently selected by the user on the page.",{,tabId:z.number().optional()},"read_selection");
+ tool("browser_read_selection","Read text currently selected by the user on the page.",{tabId:z.number().optional()},"read_selection");
  tool("browser_extract_links","Extract visible links and their destination URLs.",{limit:z.number().int().min(1).max(100).optional(),tabId:z.number().optional()},"extract_links");
  tool("browser_extract_images","Extract visible image URLs, alt text and dimensions.",{limit:z.number().int().min(1).max(100).optional(),tabId:z.number().optional()},"extract_images");
- tool("browser_extract_tables","Extract visible page tables as structured rows and cells.",{,tabId:z.number().optional()},"extract_tables");
- tool("browser_page_metadata","Read page title, description, canonical URL, Open Graph metadata and language.",{,tabId:z.number().optional()},"page_metadata");
- tool("browser_form_fields","List visible form fields and labels while redacting sensitive values.",{,tabId:z.number().optional()},"form_fields");
+ tool("browser_extract_tables","Extract visible page tables as structured rows and cells.",{tabId:z.number().optional()},"extract_tables");
+ tool("browser_page_metadata","Read page title, description, canonical URL, Open Graph metadata and language.",{tabId:z.number().optional()},"page_metadata");
+ tool("browser_form_fields","List visible form fields and labels while redacting sensitive values.",{tabId:z.number().optional()},"form_fields");
  tool("browser_focus_field","Scroll to and focus a field by CSS selector.",{selector:z.string(),tabId:z.number().optional()},"focus_field");
  tool("browser_clear_field","Clear a non-sensitive editable field by CSS selector.",{selector:z.string(),tabId:z.number().optional()},"clear_field");
  tool("browser_select_option","Choose an existing option in a SELECT element.",{selector:z.string(),value:z.string(),tabId:z.number().optional()},"select_option");
@@ -62,7 +62,7 @@ function createServer(){
  tool("browser_wait_text","Wait until text appears visibly on the page (up to 30 seconds).",{text:z.string().min(1),timeout:z.number().optional(),tabId:z.number().optional()},"wait_text");
  tool("browser_get_element_text","Read text from one CSS-selected element.",{selector:z.string(),limit:z.number().int().min(1).max(10000).optional(),tabId:z.number().optional()},"get_element_text");
  tool("browser_count_elements","Count elements matching a CSS selector.",{selector:z.string(),tabId:z.number().optional()},"count_elements");
- tool("browser_read_jsonld","Extract and parse JSON-LD structured data from the page.",{,tabId:z.number().optional()},"read_jsonld");
+ tool("browser_read_jsonld","Extract and parse JSON-LD structured data from the page.",{tabId:z.number().optional()},"read_jsonld");
  tool("browser_tab_duplicate","Duplicate a browser tab.",{tabId:z.number()},"tab_duplicate");
  tool("browser_tab_reload","Reload a tab, optionally bypassing cache.",{tabId:z.number().optional(),bypassCache:z.boolean().optional()},"tab_reload");
  tool("browser_tab_info","Get status, URL, title, pin/mute state and zoom for a tab.",{tabId:z.number().optional()},"tab_info");
