@@ -37,6 +37,17 @@ See [V5 feature status](docs/V5-STATUS.md) and [V5 release notes](docs/RELEASE_N
 4. Never commit API keys, bearer tokens, Cloudflare credentials, personal data, or local secrets.
 5. Document known limitations and tested Android/Kiwi versions.
 
+## Start the local services (Termux / Android)
+
+Open Termux in the cloned repository folder and run:
+
+```bash
+cd ~/claude-kiwi
+bash scripts/start.sh
+```
+
+The script starts Bridge, MCP HTTP, and Cloudflare Tunnel, then prints the MCP URL ending in `/mcp`. Full setup and stop instructions: [Project Guide](docs/README.md).
+
 ## Setup
 
 See [the guide](docs/README.md).
