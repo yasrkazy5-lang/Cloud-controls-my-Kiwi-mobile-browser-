@@ -159,7 +159,8 @@
       else if(a==="highlight")result=highlight(String(msg.selector||""));
       else if(a==="ask_user")result=await askUser(msg);
       else if(a==="explain")result=explain(msg);
-      else if(a==="confirm_change")result=await confirmAndClick(msg);\n      else if(a==="confirm_fill")result=await confirmAndFill(msg);
+      else if(a==="confirm_change")result=await confirmAndClick(msg);
+      else if(a==="confirm_fill")result=await confirmAndFill(msg);
       else if(a==="move"){move(Number(msg.x??innerWidth/2),Number(msg.y??innerHeight/2));result="cursor moved";}
       else if(a==="hide"){cursor.style.display="none";result="cursor hidden";}
       else if(a==="click"){const el=msg.selector?find(msg.selector):document.elementFromPoint(Number(msg.x??innerWidth/2),Number(msg.y??innerHeight/2));result=click(el,msg.x,msg.y);}
