@@ -15,6 +15,10 @@ An Android-first browser-control extension that connects Kiwi Browser to Claude 
 - `bridge/` — local Node.js bridge and MCP server.
 - `docs/` — setup, usage, troubleshooting, architecture, and release notes.
 
+## V5 implemented source features
+
+See [V5 feature status](docs/V5-STATUS.md) for the implemented capabilities and known limitations.
+
 ## Development rules
 
 1. Preserve the working V4 baseline before changing behavior.
