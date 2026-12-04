@@ -4,7 +4,17 @@ const {StreamableHTTPServerTransport}=require("@modelcontextprotocol/sdk/server/
 const {z}=require("zod");
 const BASE="http://127.0.0.1:8765",PORT=8787;
 async function bridgePost(path,data={}){const r=await fetch(BASE+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Bridge HTTP "+r.status);return j;}
-async function browserCommand(action,extra={}){const cmd=await bridgePost("/command",{action,...extra});for(let i=0;i<1200;i++){const r=await fetch(BASE+"/result/"+encodeURIComponent(cmd.id));if(r.ok){const d=await r.json();if(d.result?.ok===false)throw new Error(d.result.error||"Browser action failed");return d.result?.ok===true&&Object.prototype.hasOwnProperty.call(d.result,"result")?d.result.result:d.result;}await new Promise(r=>setTimeout(r,500));}throw new Error("Browser response timeout");}
+async function browserCommand(action,extra={}){
+ const cmd=await bridgePost("/command",{action,...extra});
+ const deadline=Date.now()+90000;
+ while(Date.now()<deadline){
+  const r=await fetch(BASE+"/result/"+encodeURIComponent(cmd.id)+"?wait=25000",{cache:"no-store"});
+  if(r.status===204)continue;
+  if(r.ok){const d=await r.json();if(d.result?.ok===false)throw new Error(d.result.error||"Browser action failed");return d.result?.ok===true&&Object.prototype.hasOwnProperty.call(d.result,"result")?d.result.result:d.result;}
+  if(r.status!==404)throw new Error("Bridge result HTTP "+r.status);
+ }
+ throw new Error("Browser response timeout after 90 seconds");
+}
 function createServer(){
  const s=new McpServer({name:"claude-kiwi-browser",version:"5.0.0"});
  function tool(name,desc,schema,action){s.tool(name,desc,schema,async args=>{try{return{content:[{type:"text",text:JSON.stringify(await browserCommand(action,args))}]};}catch(e){return{isError:true,content:[{type:"text",text:e.message}]};}});}
@@ -25,7 +35,7 @@ function createServer(){
  tool("browser_move","Move the visible blue cursor.",{x:z.number(),y:z.number(),tabId:z.number().optional()},"move");
  tool("browser_history","Read the recent action log for the active page.",{tabId:z.number().optional()},"history");
  tool("browser_research_tabs","Open up to four URLs in background tabs with bounded concurrency and read each page independently.",{urls:z.array(z.string().url()).min(1).max(4)},"research_tabs");
- tool("browser_tabs","List open tabs with IDs, titles, URLs and active state.",{},"tabs_list");
+ tool("browser_tabs","Fast tab overview only: returns the active tab and up to 8 tab summaries. Does not inspect page contents. Use browser_read only on the specific tab needed.",{limit:z.number().int().min(1).max(20).optional()},"tabs_list");
  tool("browser_tab_open","Open a URL in a new tab.",{url:z.string().url(),active:z.boolean().optional()},"tab_open");
  tool("browser_tab_switch","Switch to a tab by ID.",{tabId:z.number()},"tab_switch");
  tool("browser_tab_close","Close a tab by ID.",{tabId:z.number()},"tab_close");
