@@ -38,8 +38,8 @@ async function handleCommand(command){
   if(command.action==="tab_switch"){await chrome.tabs.update(Number(command.tabId),{active:true});return {switched:Number(command.tabId)};}
   if(command.action==="tab_close"){await chrome.tabs.remove(Number(command.tabId));return {closed:Number(command.tabId)};}
   if(command.action==="navigate"){const id=command.tabId??await activeTabId();await chrome.tabs.update(id,{url:command.url});return {navigating:true,tabId:id,url:command.url};}
-  if(command.action==="go_back"||command.action==="go_forward"){const id=command.tabId??await activeTabId();if(command.action==="go_back")await chrome.tabs.goBack(id);else await chrome.tabs.goForward(id);return {navigated:command.action,tabId:id};}
-  if(command.action==="screenshot"){const id=command.tabId??await activeTabId();const t=await chrome.tabs.get(id);if(!t.active)await chrome.tabs.update(id,{active:true});const dataUrl=await chrome.tabs.captureVisibleTab(t.windowId,{format:"jpeg",quality:65});return {dataUrl,tabId:id};}
+  if(command.action==="go_back"||command.action==="go_forward"){const id=command.tabId??await activeTabId();await pageCommand({action:command.action==="go_back"?"history_back":"history_forward",tabId:id});return {navigated:command.action,tabId:id};}
+  if(command.action==="screenshot"){const id=command.tabId??await activeTabId();const t=await chrome.tabs.get(id);if(!t.active)await chrome.tabs.update(id,{active:true});await new Promise(resolve=>setTimeout(resolve,250));const dataUrl=await chrome.tabs.captureVisibleTab(t.windowId,{format:"jpeg",quality:65});return {dataUrl,tabId:id};}
   return pageCommand(command);
 }
 async function pollBridge(signal){
