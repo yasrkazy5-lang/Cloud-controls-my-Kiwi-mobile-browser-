@@ -4,11 +4,15 @@ const {StreamableHTTPServerTransport}=require("@modelcontextprotocol/sdk/server/
 const {z}=require("zod");
 const BASE="http://127.0.0.1:8765",PORT=8787;
 async function bridgePost(path,data={}){const r=await fetch(BASE+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Bridge HTTP "+r.status);return j;}
-async function browserCommand(action,extra={}){const cmd=await bridgePost("/command",{action,...extra});for(let i=0;i<60;i++){const r=await fetch(BASE+"/result/"+encodeURIComponent(cmd.id));if(r.ok){const d=await r.json();if(d.result?.ok===false)throw new Error(d.result.error||"Browser action failed");return d.result;}await new Promise(r=>setTimeout(r,500));}throw new Error("Browser response timeout");}
+async function browserCommand(action,extra={}){const cmd=await bridgePost("/command",{action,...extra});for(let i=0;i<1200;i++){const r=await fetch(BASE+"/result/"+encodeURIComponent(cmd.id));if(r.ok){const d=await r.json();if(d.result?.ok===false)throw new Error(d.result.error||"Browser action failed");return d.result;}await new Promise(r=>setTimeout(r,500));}throw new Error("Browser response timeout");}
 function createServer(){
  const s=new McpServer({name:"claude-kiwi-browser",version:"5.0.0"});
  function tool(name,desc,schema,action){s.tool(name,desc,schema,async args=>{try{return{content:[{type:"text",text:JSON.stringify(await browserCommand(action,args))}]};}catch(e){return{isError:true,content:[{type:"text",text:e.message}]};}});}
- tool("browser_read","Read page text and up to 100 visible interactive controls with labels, selectors and coordinates.",{},"read");
+ tool("browser_read","Low-token page inspection. Returns title, URL and compact visible controls. Can limit to a CSS selector and cap body text.",{selector:z.string().optional(),includeText:z.boolean().optional(),textLimit:z.number().int().min(0).max(5000).optional(),limit:z.number().int().min(1).max(60).optional()},"read");
+ tool("browser_highlight","Scroll to a page field and outline it in blue with its label.",{selector:z.string()},"highlight");
+ tool("browser_ask_user","Show an input box on the webpage and wait for the user's answer. Never ask for passwords or one-time codes; ask the user to enter secrets manually.",{prompt:z.string()},"ask_user");
+ tool("browser_explain","Show a readable explanation box on the webpage.",{title:z.string(),body:z.string()},"explain");
+ tool("browser_confirm_setting_change","Show current and proposed setting values and wait for the user to approve on the page before clicking the Apply/Save button.",{selector:z.string(),setting:z.string(),oldValue:z.string(),newValue:z.string(),reason:z.string().optional()},"confirm_change");
  tool("browser_click","Click page coordinates or a CSS selector.",{x:z.number().optional(),y:z.number().optional(),selector:z.string().optional(),tabId:z.number().optional()},"click");
  tool("browser_click_text","Click a visible link or button by its text.",{text:z.string(),tabId:z.number().optional()},"click_text");
  tool("browser_type","Enter non-sensitive text into the focused field or a CSS selector. Password fields are blocked.",{text:z.string(),selector:z.string().optional(),tabId:z.number().optional()},"type");
@@ -18,14 +22,15 @@ function createServer(){
  tool("browser_wait","Wait for a CSS selector to become visible (max 30 seconds).",{selector:z.string(),timeout:z.number().optional(),tabId:z.number().optional()},"wait");
  tool("browser_move","Move the visible blue cursor.",{x:z.number(),y:z.number(),tabId:z.number().optional()},"move");
  tool("browser_history","Read the recent action log for the active page.",{tabId:z.number().optional()},"history");
- tool("browser_research_tabs","Open up to four URLs in background tabs with bounded concurrency and read each page independently.",{urls:z.array(z.string().url()).min(1).max(4)},"research_tabs");\n tool("browser_tabs","List open tabs with IDs, titles, URLs and active state.",{},"tabs_list");
+ tool("browser_research_tabs","Open up to four URLs in background tabs with bounded concurrency and read each page independently.",{urls:z.array(z.string().url()).min(1).max(4)},"research_tabs");
+ tool("browser_tabs","List open tabs with IDs, titles, URLs and active state.",{},"tabs_list");
  tool("browser_tab_open","Open a URL in a new tab.",{url:z.string().url(),active:z.boolean().optional()},"tab_open");
  tool("browser_tab_switch","Switch to a tab by ID.",{tabId:z.number()},"tab_switch");
  tool("browser_tab_close","Close a tab by ID.",{tabId:z.number()},"tab_close");
  tool("browser_navigate","Navigate the selected/current tab to a URL.",{url:z.string().url(),tabId:z.number().optional()},"navigate");
  tool("browser_back","Go back in the selected/current tab.",{tabId:z.number().optional()},"go_back");
  tool("browser_forward","Go forward in the selected/current tab.",{tabId:z.number().optional()},"go_forward");
- tool("browser_screenshot","Capture the visible tab as a JPEG data URL. Use only when visual inspection is needed.",{tabId:z.number().optional()},"screenshot");
+ s.tool("browser_screenshot","Capture the visible tab as an image for visual inspection. Use only when DOM reading is insufficient.",{tabId:z.number().optional()},async args=>{try{const result=await browserCommand("screenshot",args);const match=String(result.dataUrl||"").match(/^data:image\/(jpeg|png);base64,(.+)$/);if(!match)throw new Error("Invalid screenshot data");return {content:[{type:"image",data:match[2],mimeType:"image/"+match[1]}]};}catch(e){return {isError:true,content:[{type:"text",text:e.message}]};}});
  s.tool("browser_stop","Emergency stop: clear queued commands and block new browser commands until resumed.",{},async()=>{try{return{content:[{type:"text",text:JSON.stringify(await bridgePost("/stop"))}]};}catch(e){return{isError:true,content:[{type:"text",text:e.message}]};}});
  s.tool("browser_resume","Resume browser commands after an emergency stop.",{},async()=>{try{return{content:[{type:"text",text:JSON.stringify(await bridgePost("/resume"))}]};}catch(e){return{isError:true,content:[{type:"text",text:e.message}]};}});
  s.tool("browser_status","Check Bridge state and queue status.",{},async()=>{try{const r=await fetch(BASE+"/status");return{content:[{type:"text",text:await r.text()}]};}catch(e){return{isError:true,content:[{type:"text",text:e.message}]};}});
