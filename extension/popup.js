@@ -25,6 +25,6 @@ document.getElementById("updatesBtn").onclick=async()=>{
     const link=document.createElement("a");link.href=release.html_url;link.target="_blank";link.rel="noopener";link.textContent="فتح صفحة الإصدار وتنزيل ZIP";updates.appendChild(document.createElement("br"));updates.appendChild(link);
     updates.dataset.loaded="1";
   }catch(error){
-    updates.textContent="الإصدار المثبت: V"+CURRENT_VERSION+"\nلم يتم العثور على Release منشور حتى الآن.\n\nمواصفات V5 الحالية:\n- قراءة ذكية للصفحات وتقليل النص المرسل.\n- إدارة التبويبات والتنقل والبحث متعدد الصفحات.\n- لقطة شاشة ومؤشر أزرق وتوضيح العناصر.\n- إدخال يدوي آمن لكلمات المرور ورموز التحقق.\n- موافقة قبل تغييرات إعدادات الراوتر.\n- زر STOP لإلغاء الأوامر المنتظرة.\n\n"+error.message;
+    updates.textContent="الإصدار المثبت: V"+CURRENT_VERSION+"\nلم يتم العثور على Release منشور بعد.\n\nمواصفات V5 الحالية:\n- قراءة ذكية للصفحات وتقليل النص المرسل.\n- إدارة التبويبات والتنقل والبحث متعدد الصفحات.\n- لقطة شاشة ومؤشر أزرق وتوضيح العناصر.\n- إدخال يدوي آمن لكلمات المرور ورموز التحقق.\n- موافقة قبل تغييرات إعدادات الراوتر.\n- زر STOP لإلغاء الأوامر المنتظرة.\n\n"+error.message;\n    const download=document.createElement("a");download.href="https://github.com/yasrkazy5-lang/Cloud-controls-my-Kiwi-mobile-browser-/raw/main/releases/Claude-Kiwi-V5.zip";download.textContent="تنزيل ملف V5 ZIP من المستودع";download.target="_blank";download.rel="noopener";updates.appendChild(document.createElement("br"));updates.appendChild(download);
   }
 };
