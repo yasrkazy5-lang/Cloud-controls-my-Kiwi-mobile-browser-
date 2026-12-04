@@ -71,22 +71,61 @@
     readCache.set(cacheKey,{at:Date.now(),value:result});if(readCache.size>10)readCache.delete(readCache.keys().next().value);
     return result;
   };
+  const isSensitiveField = el => {
+    const type=String(el?.getAttribute?.("type")||"").toLowerCase();
+    const hint=[el?.getAttribute?.("name"),el?.getAttribute?.("autocomplete"),el?.getAttribute?.("aria-label"),el?.getAttribute?.("placeholder")].join(" ");
+    return type==="password" || /(pass(word)?|token|secret|otp|one.?time|auth|verification|security.?code)/i.test(hint);
+  };
+  const isEditableField = el => !!el && (
+    el.isContentEditable ||
+    el.matches?.('textarea,input:not([type="password"]):not([type="hidden"]):not([type="file"]),[role="textbox"],[role="searchbox"]')
+  );
+  const resolveTypeTarget = selector => {
+    if(selector){const el=find(selector);if(!el)throw new Error("Input not found: "+selector);return el;}
+    const active=document.activeElement;
+    if(isEditableField(active)&&visible(active)&&!isSensitiveField(active))return active;
+    const candidates=[...document.querySelectorAll('input:not([type="password"]):not([type="hidden"]):not([type="file"]),textarea,[role="textbox"],[role="searchbox"],[contenteditable="true"]')].filter(el=>visible(el)&&!el.disabled&&!el.readOnly&&!isSensitiveField(el));
+    if(!candidates.length)throw new Error("No visible editable field found. Click the intended field or provide a CSS selector.");
+    const score=el=>{
+      const hint=[el.type,el.name,el.id,el.placeholder,el.getAttribute("aria-label"),el.getAttribute("role")].join(" ").toLowerCase();
+      return (el.getAttribute("role")==="searchbox"?100:0)+(el.type==="search"?80:0)+(/search|بحث|query|keyword|^q$/.test(hint)?35:0)+(el.tagName==="TEXTAREA"?10:0)+(el===document.activeElement?50:0);
+    };
+    return candidates.sort((a,b)=>score(b)-score(a))[0];
+  };
   const typeInto = (el,text) => {
     setAssistantState("يكتب");
     if (!el) throw new Error("Input not found");
-    if (el.matches && el.matches('input[type="password"]')) throw new Error("Password entry is blocked; enter credentials manually.");
+    if(!isEditableField(el))throw new Error("Target is not an editable input, textarea, textbox or contenteditable field.");
+    if(isSensitiveField(el))throw new Error("Sensitive field blocked; enter passwords and verification codes manually.");
+    if(el.disabled||el.readOnly)throw new Error("Target field is disabled or read-only.");
+    const value=String(text??"");
     el.focus();
-    if (el.isContentEditable) el.textContent=text;
-    else if ("value" in el) {
-      const proto=el.tagName==="TEXTAREA"?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;
-      const setter=Object.getOwnPropertyDescriptor(proto,"value")?.set;
-      if(setter) setter.call(el,text); else el.value=text;
-    } else throw new Error("Target is not an input");
-    el.dispatchEvent(new Event("input",{bubbles:true}));
+    try{el.dispatchEvent(new InputEvent("beforeinput",{inputType:"insertText",data:value,bubbles:true,cancelable:true,composed:true}));}catch{}
+    if(el.isContentEditable){
+      const selection=window.getSelection();
+      const range=document.createRange();
+      range.selectNodeContents(el);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      let inserted=false;
+      try{inserted=document.execCommand("insertText",false,value);}catch{}
+      if(!inserted)el.textContent=value;
+    } else {
+      let proto=el, setter=null;
+      while(proto&&!setter){const descriptor=Object.getOwnPropertyDescriptor(proto,"value");if(descriptor?.set)setter=descriptor.set;proto=Object.getPrototypeOf(proto);}
+      if(!setter)throw new Error("Native value setter is unavailable for this field.");
+      setter.call(el,value);
+      try{el.setSelectionRange(value.length,value.length);}catch{}
+    }
+    try{el.dispatchEvent(new InputEvent("input",{inputType:"insertText",data:value,bubbles:true,composed:true}));}
+    catch{el.dispatchEvent(new Event("input",{bubbles:true,composed:true}));}
     el.dispatchEvent(new Event("change",{bubbles:true}));
-    log("type",el.tagName);
+    const actual=el.isContentEditable?(el.innerText||el.textContent||""):String(el.value??"");
+    if(actual!==value)throw new Error("Typing could not be verified; the website may be controlling this field.");
+    log("type",el.tagName+" verified "+value.length+" characters");
+    readCache.clear();
     setAssistantState("جاهز");
-    return "text entered";
+    return {typed:true,verified:true,tag:el.tagName.toLowerCase(),length:value.length};
   };
 
 
@@ -186,7 +225,7 @@
       else if(a==="history_forward"){history.forward();result="went forward";}
       else if(a==="click"){const el=msg.selector?find(msg.selector):document.elementFromPoint(Number(msg.x??innerWidth/2),Number(msg.y??innerHeight/2));result=click(el,msg.x,msg.y);}
       else if(a==="click_text"){const wanted=String(msg.text||"").trim().toLowerCase();const el=[...document.querySelectorAll("a,button,[role=button],input[type=submit]")].find(e=>visible(e)&&(e.innerText||e.value||e.getAttribute("aria-label")||"").trim().toLowerCase().includes(wanted));result=click(el);}
-      else if(a==="type"){if(isRouterPage())throw new Error("Router settings require browser_confirm_and_fill_settings so you can review old and new values first.");result=typeInto(msg.selector?find(msg.selector):document.activeElement,String(msg.text??""));}
+      else if(a==="type"){if(isRouterPage())throw new Error("Router settings require browser_confirm_and_fill_settings so you can review old and new values first.");result=typeInto(resolveTypeTarget(msg.selector),String(msg.text??""));}
       else if(a==="fill_form"){if(isRouterPage())throw new Error("Router settings require browser_confirm_and_fill_settings so you can review old and new values first.");const outcomes=[];for(const item of (msg.fields||[])){const el=find(item.selector);if(!el) {outcomes.push({selector:item.selector,ok:false,error:"not found"});continue;}try{if(el.tagName==="SELECT"){el.value=String(item.value);el.dispatchEvent(new Event("change",{bubbles:true}));}else typeInto(el,String(item.value));outcomes.push({selector:item.selector,ok:true});}catch(e){outcomes.push({selector:item.selector,ok:false,error:e.message});}}result=outcomes;}
       else if(a==="scroll"){setAssistantState("يمرر");const delta=msg.direction==="up"?-Math.abs(Number(msg.amount||550)):Math.abs(Number(msg.amount||550));window.scrollBy({top:delta,behavior:"smooth"});log("scroll",msg.direction);setAssistantState("جاهز");result="scrolled";}
       else if(a==="key"){setAssistantState("لوحة المفاتيح");const target=document.activeElement||document.body;const key=String(msg.key||"Enter");for(const type of ["keydown","keyup"])target.dispatchEvent(new KeyboardEvent(type,{key,bubbles:true,cancelable:true}));
