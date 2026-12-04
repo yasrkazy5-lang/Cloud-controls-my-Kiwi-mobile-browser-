@@ -3,11 +3,11 @@
 Implemented in source on `main` (requires device testing):
 
 - Automatic content-script bridge reconnect with bounded backoff and heartbeat.
-- DOM-first page reading with visible interactive controls, labels, selectors and viewport coordinates.
+- Low-token DOM-first reading with compact visible controls, safe current values, and credential redaction.\n- Blue field highlighting, an on-page user input box, a help/explanation panel, and a blindfolded assistant character saying “والله ما أشوف” when user input is needed.\n- Explicit on-page approval showing old/new values before applying sensitive router or site settings.
 - Click by CSS selector, coordinates, or visible button/link text.
 - Text entry, multi-field form filling, scrolling, keyboard events, and wait-for-visible-selector.
 - Tab listing, opening, switching, closing, URL navigation, back and forward.\n- Bounded multi-tab research: opens up to four URLs with at most two page loads/read operations in flight.
-- Visible-tab JPEG screenshot capture through the extension background.
+- Visible-tab JPEG screenshot returned as an image, used only when DOM inspection is insufficient.
 - Per-page recent action history.
 - Emergency stop clears queued commands and rejects new bridge commands until resumed.
 - Popup includes basic read, tab list, cursor, STOP and resume controls.
@@ -21,4 +21,4 @@ Implemented in source on `main` (requires device testing):
 - Screenshot output is a JPEG data URL and may be large; use only when visual inspection is needed.
 - Multiple-tab routing is implemented by tab ID but has not yet been stress-tested for parallel operations.
 - Form submission and sensitive actions remain manual. Do not use unattended automation for purchases, destructive actions, credential submission, or sending forms.
-- This is source implementation, not a verified release. Test on the target Kiwi/Android version before relying on it.
+- This is source implementation, not a verified release. Test on the target Kiwi/Android version before relying on it. Router changes must be reviewed on the page; never enter router passwords or one-time codes into the assistant input overlay.
