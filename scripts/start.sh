@@ -90,13 +90,14 @@ if pgrep -f '[c]loudflared tunnel --url http://127.0.0.1:8787' >/dev/null 2>&1; 
   say "Cloudflare Tunnel process is already running; leaving it untouched."
 else
   say "Starting Cloudflare Quick Tunnel..."
+  : > "$LOG_DIR/cloudflared.log"
   nohup cloudflared tunnel --url http://127.0.0.1:8787 --no-autoupdate >> "$LOG_DIR/cloudflared.log" 2>&1 &
   echo $! > "$PID_DIR/cloudflared.pid"
 fi
 
 say "Waiting for Cloudflare URL..."
 URL=""
-for _ in $(seq 1 25); do
+for _ in $(seq 1 45); do
   URL="$(grep -Eo 'https://[a-zA-Z0-9-]+\.trycloudflare\.com' "$LOG_DIR/cloudflared.log" 2>/dev/null | tail -n 1 || true)"
   [[ -n "$URL" ]] && break
   sleep 1
