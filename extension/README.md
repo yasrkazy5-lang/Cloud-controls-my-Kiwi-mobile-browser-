@@ -1,7 +1,15 @@
-# Extension source directory
+# Kiwi Browser extension
 
-The tested local extension source files have not yet been copied into this repository.
+This directory contains the Manifest V3 extension source.
 
-Add the actual working files here (for example `manifest.json`, `background.js`, `content.js`, `popup.html`, `popup.js`, and any cursor/assets files) after verifying their current contents in Termux.
+## V5.0.0
 
-Do not use this note as a substitute for the working extension. Keep secrets and local environment configuration out of this directory.
+The background worker and content script include automatic bridge reconnection:
+- reconnect after a port disconnect;
+- retry with bounded exponential backoff;
+- send a heartbeat every 20 seconds;
+- restart bridge polling when a page reconnects.
+
+After replacing the extension files, reload the extension once from `kiwi://extensions`. Normal page navigation should then reconnect without manually reloading the extension or toggling the cursor.
+
+The extension cannot inject into browser-internal or restricted pages.
