@@ -38,11 +38,11 @@
   };
   const find = selector => { try { return selector ? document.querySelector(selector) : null; } catch { return null; } };
   const move = (x,y) => { cursor.style.display="block"; cursor.style.left=x+"px"; cursor.style.top=y+"px"; };
-  const click = (el,x,y) => {
+  const click = (el,x,y,approved=false) => {
     setAssistantState("ينقر");
     if (!el) throw new Error("Element not found");
     const actionLabel=(el.innerText||el.value||el.getAttribute("aria-label")||"").trim().toLowerCase();
-    if (el.matches("button[type=submit],input[type=submit]") || /^(pay|purchase|buy|delete|remove|send|submit|confirm payment|place order)/i.test(actionLabel)) throw new Error("Sensitive action blocked: complete this action manually after reviewing it.");
+    if (!approved && (el.matches("button[type=submit],input[type=submit]") || /^(pay|purchase|buy|delete|remove|send|submit|confirm payment|place order|save|apply|update|reboot|restart|factory reset|restore|enable|disable)/i.test(actionLabel))) throw new Error("Sensitive action blocked: use the explicit on-page approval tool.");
     const r=el.getBoundingClientRect(); x ??= r.left+r.width/2; y ??= r.top+r.height/2;
     move(x,y);
     const ring=document.createElement("div");
@@ -112,7 +112,7 @@
     el.querySelector("#ck-c-old").textContent="القيمة الحالية: "+String(options.oldValue??"غير معروفة");
     el.querySelector("#ck-c-new").textContent="القيمة الجديدة: "+String(options.newValue??"غير معروفة");
     el.querySelector("#ck-c-reason").textContent="السبب: "+String(options.reason||"تغيير إعداد في الموقع");
-    const finish=approved=>{el.remove();setAssistantState("جاهز");if(!approved){resolve({approved:false,cancelled:true});return;}try{const target=find(options.selector);if(!target)throw new Error("زر الحفظ غير موجود");click(target);resolve({approved:true,clicked:true});}catch(e){resolve({approved:true,clicked:false,error:e.message});}};
+    const finish=approved=>{el.remove();setAssistantState("جاهز");if(!approved){resolve({approved:false,cancelled:true});return;}try{const target=find(options.selector);if(!target)throw new Error("زر الحفظ غير موجود");click(target,undefined,undefined,true);resolve({approved:true,clicked:true});}catch(e){resolve({approved:true,clicked:false,error:e.message});}};
     el.querySelector("#ck-c-yes").onclick=()=>finish(true);el.querySelector("#ck-c-no").onclick=()=>finish(false);
   });
 
