@@ -37,6 +37,17 @@ jobs:
           path: Claude-Kiwi-V5.zip
           if-no-files-found: error
           retention-days: 30
+      - name: Publish V5 GitHub Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'release: publish Claude Kiwi V5.0.0'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v5.0.0
+          name: Claude Kiwi V5.0.0
+          body_path: docs/RELEASE_NOTES_V5.md
+          files: Claude-Kiwi-V5.zip
+          make_latest: true
+          generate_release_notes: false
+          fail_on_unmatched_files: true
       - name: Commit ZIP into repository
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: stefanzweifel/git-auto-commit-action@v5
