@@ -7,8 +7,8 @@ function readBody(req){return new Promise((resolve,reject)=>{let b="";req.on("da
 const server=http.createServer(async(req,res)=>{
   res.setHeader("Access-Control-Allow-Origin","*");res.setHeader("Access-Control-Allow-Headers","Content-Type");res.setHeader("Access-Control-Allow-Methods","GET, POST, OPTIONS");
   if(req.method==="OPTIONS")return res.writeHead(204).end();
-  if(req.url==="/health")return json(res,200,{ok:true,version:"5.0.0"});
-  if(req.url==="/status")return json(res,200,{ok:true,version:"5.0.0",stopped,queued:queue.length,waitingBrowsers:waiters.length,savedResults:results.size});
+  if(req.url==="/health")return json(res,200,{ok:true,version:"6.0.0-beta.1"});
+  if(req.url==="/status")return json(res,200,{ok:true,version:"6.0.0-beta.1",stopped,queued:queue.length,waitingBrowsers:waiters.length,savedResults:results.size});
   if(req.url==="/stop"&&req.method==="POST"){stopped=true;queue.length=0;return json(res,200,{ok:true,stopped:true,cancelledQueued:true});}
   if(req.url==="/resume"&&req.method==="POST"){stopped=false;return json(res,200,{ok:true,stopped:false});}
   if(req.url==="/command"&&req.method==="POST"){
