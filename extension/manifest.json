@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Claude Kiwi Controller",
-  "version": "2.0.0",
-  "description": "Claude browser control with visual cursor",
+  "version": "5.0.0",
+  "description": "Claude browser control with automatic bridge reconnection and visual cursor",
   "permissions": ["tabs", "storage", "scripting"],
   "host_permissions": ["<all_urls>", "http://127.0.0.1/*"],
   "background": {"service_worker": "background.js"},
