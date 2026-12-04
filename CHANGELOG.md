@@ -1,5 +1,12 @@
 # Changelog
 
+## Runtime update — 2026-12-04
+
+- Increased the Cloudflare Quick Tunnel URL wait window to 45 seconds.
+- Clear the old Cloudflare log before creating a new tunnel so startup does not print a stale URL.
+- Keep an already-running tunnel untouched and reuse its current URL from the log.
+- Documented the exact Termux startup command.
+
 ## V5.0.0 — 2026-12-04
 
 - Automatic bridge reconnection with bounded backoff and heartbeat.
