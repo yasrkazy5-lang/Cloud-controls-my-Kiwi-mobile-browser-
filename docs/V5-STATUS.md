@@ -3,10 +3,13 @@
 Implemented in source on `main` (requires device testing):
 
 - Automatic content-script bridge reconnect with bounded backoff and heartbeat.
-- Low-token DOM-first reading with compact visible controls, safe current values, and credential redaction.\n- Blue field highlighting, an on-page user input box, a help/explanation panel, and a blindfolded assistant character saying “والله ما أشوف” when user input is needed.\n- Explicit on-page approval showing old/new values before applying sensitive router or site settings.
+- Low-token DOM-first reading with compact visible controls, safe current values, and credential redaction.
+- Blue field highlighting, an on-page user input box, a help/explanation panel, and a blindfolded assistant character saying “والله ما أشوف” when user input is needed.
+- Explicit on-page approval showing old/new values before applying sensitive router or site settings.
 - Click by CSS selector, coordinates, or visible button/link text.
 - Text entry, multi-field form filling, scrolling, keyboard events, and wait-for-visible-selector.
-- Tab listing, opening, switching, closing, URL navigation, back and forward.\n- Bounded multi-tab research: opens up to four URLs with at most two page loads/read operations in flight.
+- Tab listing, opening, switching, closing, URL navigation, back and forward.
+- Bounded multi-tab research: opens up to four URLs with at most two page loads/read operations in flight.
 - Visible-tab JPEG screenshot returned as an image, used only when DOM inspection is insufficient.
 - Per-page recent action history.
 - Emergency stop clears queued commands and rejects new bridge commands until resumed.
