@@ -28,13 +28,15 @@
   };
   const describe = (el, i) => {
     const r = el.getBoundingClientRect();
-    const isPassword = el.matches && el.matches('input[type="password"]');
-    const label = el.getAttribute("aria-label") || el.getAttribute("placeholder") ||
-      el.innerText || (isPassword ? "" : el.value) || el.title || el.getAttribute("alt") || "";
+    const type=el.getAttribute("type")||"";
+    const name=el.getAttribute("name")||"";
+    const isSensitive=type==="password"||/(pass|token|secret|otp|auth|verification|security.?code)/i.test(name+" "+(el.getAttribute("autocomplete")||""));
+    const label = el.getAttribute("aria-label") || el.getAttribute("placeholder") || el.innerText || el.title || el.getAttribute("alt") || name || "";
     let selector = el.id ? "#" + CSS.escape(el.id) : "";
-    if (!selector && el.getAttribute("name")) selector = el.tagName.toLowerCase() + '[name="' + CSS.escape(el.getAttribute("name")) + '"]';
+    if (!selector && name) selector = el.tagName.toLowerCase() + '[name="' + CSS.escape(name) + '"]';
     if (!selector) selector = el.tagName.toLowerCase() + (el.classList.length ? "." + [...el.classList].slice(0,2).map(CSS.escape).join(".") : "") + ":nth-of-type(" + (i + 1) + ")";
-    return { tag: el.tagName.toLowerCase(), role: el.getAttribute("role") || "", text: String(label).trim().replace(/\\s+/g," ").slice(0,120), selector, x: Math.round(r.left + r.width/2), y: Math.round(r.top + r.height/2), type: el.getAttribute("type") || "", sensitive: !!isPassword };
+    const currentValue=isSensitive?"[REDACTED]":(el.tagName==="SELECT"?(el.options[el.selectedIndex]?.text||el.value):("value" in el?String(el.value||"").slice(0,100):""));
+    return {tag:el.tagName.toLowerCase(),role:el.getAttribute("role")||"",text:String(label).trim().replace(/\s+/g," ").slice(0,100),selector,x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2),type,sensitive:isSensitive,currentValue};
   };
   const find = selector => { try { return selector ? document.querySelector(selector) : null; } catch { return null; } };
   const move = (x,y) => { cursor.style.display="block"; cursor.style.left=x+"px"; cursor.style.top=y+"px"; };
@@ -53,12 +55,16 @@
     el.click(); log("click", el.tagName); setAssistantState("جاهز");
     return {clicked:el.tagName,text:(el.innerText||el.getAttribute("aria-label")||"").slice(0,160)};
   };
-  const read = () => {
+  const read = (options = {}) => {
+    const selector=options.selector||'a,button,input,textarea,select,[role="button"],[role="link"],[contenteditable="true"],summary';
+    let elements=[];
+    try{elements=[...document.querySelectorAll(selector)].filter(visible).slice(0,Math.min(Number(options.limit||30),50));}
+    catch{throw new Error("Invalid CSS selector");}
     setAssistantState("يقرأ الصفحة");
-    const selector = 'a,button,input,textarea,select,[role="button"],[role="link"],[contenteditable="true"],summary';
-    const elements=[...document.querySelectorAll(selector)].filter(visible).slice(0,100);
+    const result={url:location.href,title:document.title,interactive:elements.map(describe),truncated:elements.length>=Math.min(Number(options.limit||30),50)};
+    if(options.includeText!==false)result.text=(document.body?.innerText||"").slice(0,Math.min(Number(options.textLimit||2500),4000));
     setAssistantState("جاهز");
-    return {url:location.href,title:document.title,text:(document.body?.innerText||"").slice(0,12000),interactive:elements.map(describe),truncated:elements.length>=100};
+    return result;
   };
   const typeInto = (el,text) => {
     setAssistantState("يكتب");
