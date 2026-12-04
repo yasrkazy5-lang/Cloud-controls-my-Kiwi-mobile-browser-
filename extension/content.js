@@ -15,7 +15,7 @@
   const assistant = document.createElement("div");
   assistant.id = "claude-kiwi-assistant";
   assistant.style.cssText = "position:fixed;right:12px;bottom:18px;z-index:2147483645;font:12px Arial;color:#fff;background:#10283d;border:1px solid #168cff;border-radius:18px;padding:6px 10px;box-shadow:0 2px 10px #0005;display:flex;align-items:center;gap:6px;max-width:170px;opacity:.92;cursor:pointer";
-  assistant.innerHTML = '<span style="font-size:18px">🤖</span><span id="ck-assistant-state">جاهز</span>';
+  assistant.innerHTML = '<span style="position:relative;font-size:19px">🤖<i style="position:absolute;left:1px;right:1px;top:9px;height:5px;background:#111;border-radius:4px"></i></span><span id="ck-assistant-state">جاهز</span>';
   document.documentElement.appendChild(assistant);
   const setAssistantState = state => { const el=assistant.querySelector("#ck-assistant-state"); if(el)el.textContent=state; };
   assistant.addEventListener("click",()=>{const panel=document.getElementById("ck-assistant-log");if(panel){panel.remove();return;}const p=document.createElement("div");p.id="ck-assistant-log";p.style.cssText="position:fixed;right:10px;bottom:56px;z-index:2147483645;background:#10283d;color:white;border:1px solid #168cff;border-radius:10px;padding:9px;max-width:230px;max-height:180px;overflow:auto;font:11px Arial;white-space:pre-wrap";p.textContent=history.slice(-10).map(x=>x.action+": "+x.detail).join("\n")||"لا توجد عمليات بعد";document.documentElement.appendChild(p);});
@@ -78,10 +78,52 @@
     return "text entered";
   };
 
+
+  const overlay=(id,html)=>{document.getElementById(id)?.remove();const el=document.createElement("div");el.id=id;el.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#061321aa;display:flex;align-items:center;justify-content:center;padding:18px;font:14px Arial";el.innerHTML=html;document.documentElement.appendChild(el);return el;};
+  const askUser=options=>new Promise(resolve=>{
+    setAssistantState("والله ما أشوف");
+    const el=overlay("ck-user-question",'<div style="background:#10283d;color:white;border:2px solid #168cff;border-radius:14px;padding:16px;width:min(360px,95%)"><div style="font-size:25px">🙈 <b>والله ما أشوف</b></div><p id="ck-q"></p><input id="ck-a" type="text" autocomplete="off" style="width:100%;box-sizing:border-box;padding:12px;background:#071827;color:white;border:1px solid #168cff;border-radius:8px"><p style="font-size:11px;color:#b9cce0">لا تدخل كلمة مرور أو رمز تحقق هنا؛ أدخل الأسرار يدويًا في الموقع.</p><button id="ck-send" style="padding:10px;background:#168cff;color:white;border:0;border-radius:8px">إرسال</button> <button id="ck-cancel" style="padding:10px;background:#475569;color:white;border:0;border-radius:8px">إلغاء</button></div>');
+    el.querySelector("#ck-q").textContent=String(options.prompt||"محتاج معلومة منك");
+    const finish=value=>{el.remove();setAssistantState("جاهز");resolve(value);};
+    el.querySelector("#ck-send").onclick=()=>finish({submitted:true,value:el.querySelector("#ck-a").value});
+    el.querySelector("#ck-cancel").onclick=()=>finish({submitted:false,cancelled:true});
+    el.querySelector("#ck-a").focus();
+  });
+  const explain=options=>{
+    const el=overlay("ck-explanation",'<div style="background:#10283d;color:white;border:2px solid #168cff;border-radius:14px;padding:18px;width:min(440px,95%);max-height:80vh;overflow:auto"><h3 id="ck-ex-title" style="color:#69baff"></h3><div id="ck-ex-body" style="line-height:1.7;white-space:pre-wrap"></div><button id="ck-ex-close" style="margin-top:14px;padding:10px;background:#168cff;color:white;border:0;border-radius:8px">إغلاق</button></div>');
+    el.querySelector("#ck-ex-title").textContent=String(options.title||"شرح");
+    el.querySelector("#ck-ex-body").textContent=String(options.body||"");
+    el.querySelector("#ck-ex-close").onclick=()=>el.remove();
+    return {shown:true};
+  };
+  const highlight=selector=>{
+    const el=find(selector);if(!el)throw new Error("Element not found: "+selector);
+    el.scrollIntoView({behavior:"smooth",block:"center"});const r=el.getBoundingClientRect();
+    document.getElementById("ck-highlight")?.remove();document.getElementById("ck-highlight-label")?.remove();
+    const box=document.createElement("div");box.id="ck-highlight";box.style.cssText="position:fixed;left:"+r.left+"px;top:"+r.top+"px;width:"+r.width+"px;height:"+r.height+"px;border:3px solid #168cff;border-radius:7px;box-shadow:0 0 0 9999px #06132144,0 0 18px #168cff;z-index:2147483646;pointer-events:none";document.documentElement.appendChild(box);
+    const label=document.createElement("div");label.id="ck-highlight-label";label.textContent=(el.getAttribute("aria-label")||el.getAttribute("placeholder")||el.innerText||el.tagName).trim().slice(0,100);label.style.cssText="position:fixed;left:"+Math.max(8,Math.min(r.left,innerWidth-220))+"px;top:"+Math.max(8,r.top-34)+"px;background:#087bd1;color:white;padding:7px 10px;border-radius:7px;z-index:2147483647;font:12px Arial";document.documentElement.appendChild(label);
+    move(r.left+r.width/2,r.top+r.height/2);setTimeout(()=>{box.remove();label.remove();},12000);log("highlight",selector);
+    return {highlighted:true,tag:el.tagName,text:label.textContent,selector};
+  };
+  const confirmAndClick=options=>new Promise(resolve=>{
+    setAssistantState("ينتظر موافقتك");
+    const el=overlay("ck-confirm-change",'<div style="background:#10283d;color:white;border:2px solid #e3a52b;border-radius:14px;padding:16px;width:min(390px,95%)"><h3 style="color:#ffd27a">تأكيد تغيير إعداد</h3><p id="ck-c-setting"></p><p id="ck-c-old"></p><p id="ck-c-new"></p><p id="ck-c-reason"></p><button id="ck-c-yes" style="padding:10px;background:#16834b;color:white;border:0;border-radius:8px">أوافق على التغيير</button> <button id="ck-c-no" style="padding:10px;background:#475569;color:white;border:0;border-radius:8px">رفض</button></div>');
+    el.querySelector("#ck-c-setting").textContent="الإعداد: "+String(options.setting||"غير محدد");
+    el.querySelector("#ck-c-old").textContent="القيمة الحالية: "+String(options.oldValue??"غير معروفة");
+    el.querySelector("#ck-c-new").textContent="القيمة الجديدة: "+String(options.newValue??"غير معروفة");
+    el.querySelector("#ck-c-reason").textContent="السبب: "+String(options.reason||"تغيير إعداد في الموقع");
+    const finish=approved=>{el.remove();setAssistantState("جاهز");if(!approved){resolve({approved:false,cancelled:true});return;}try{const target=find(options.selector);if(!target)throw new Error("زر الحفظ غير موجود");click(target);resolve({approved:true,clicked:true});}catch(e){resolve({approved:true,clicked:false,error:e.message});}};
+    el.querySelector("#ck-c-yes").onclick=()=>finish(true);el.querySelector("#ck-c-no").onclick=()=>finish(false);
+  });
+
   chrome.runtime.onMessage.addListener((msg,sender,sendResponse) => {
     (async()=>{
       const a=msg.action; let result=null;
-      if(a==="read") result=read();
+      if(a==="read") result=read(msg.options||{});
+      else if(a==="highlight")result=highlight(String(msg.selector||""));
+      else if(a==="ask_user")result=await askUser(msg);
+      else if(a==="explain")result=explain(msg);
+      else if(a==="confirm_change")result=await confirmAndClick(msg);
       else if(a==="move"){move(Number(msg.x??innerWidth/2),Number(msg.y??innerHeight/2));result="cursor moved";}
       else if(a==="hide"){cursor.style.display="none";result="cursor hidden";}
       else if(a==="click"){const el=msg.selector?find(msg.selector):document.elementFromPoint(Number(msg.x??innerWidth/2),Number(msg.y??innerHeight/2));result=click(el,msg.x,msg.y);}
