@@ -18,7 +18,7 @@ function createServer(){
  tool("browser_wait","Wait for a CSS selector to become visible (max 30 seconds).",{selector:z.string(),timeout:z.number().optional(),tabId:z.number().optional()},"wait");
  tool("browser_move","Move the visible blue cursor.",{x:z.number(),y:z.number(),tabId:z.number().optional()},"move");
  tool("browser_history","Read the recent action log for the active page.",{tabId:z.number().optional()},"history");
- tool("browser_tabs","List open tabs with IDs, titles, URLs and active state.",{},"tabs_list");
+ tool("browser_research_tabs","Open up to four URLs in background tabs with bounded concurrency and read each page independently.",{urls:z.array(z.string().url()).min(1).max(4)},"research_tabs");\n tool("browser_tabs","List open tabs with IDs, titles, URLs and active state.",{},"tabs_list");
  tool("browser_tab_open","Open a URL in a new tab.",{url:z.string().url(),active:z.boolean().optional()},"tab_open");
  tool("browser_tab_switch","Switch to a tab by ID.",{tabId:z.number()},"tab_switch");
  tool("browser_tab_close","Close a tab by ID.",{tabId:z.number()},"tab_close");
