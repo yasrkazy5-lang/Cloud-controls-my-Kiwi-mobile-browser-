@@ -30,6 +30,8 @@ function createServer(){
  tool("browser_type","Enter non-sensitive text into the focused or best-matching visible field, including search inputs and textareas. Verifies the resulting value; sensitive fields are blocked.",{text:z.string(),selector:z.string().optional(),tabId:z.number().optional()},"type");
  tool("browser_fill_form","Fill a list of fields using CSS selectors and values.",{fields:z.array(z.object({selector:z.string(),value:z.string()})),tabId:z.number().optional()},"fill_form");
  tool("browser_scroll","Scroll the page up or down.",{direction:z.enum(["up","down"]),amount:z.number().optional(),tabId:z.number().optional()},"scroll");
+ tool("browser_scroll_metrics","Read the current scroll position and page dimensions.",{tabId:z.number().optional()},"scroll_metrics");
+ tool("browser_wheel","Dispatch a synthetic wheel event at page coordinates and scroll by the requested delta. This is not a physical device mouse wheel.",{deltaX:z.number().optional(),deltaY:z.number(),x:z.number().optional(),y:z.number().optional(),tabId:z.number().optional()},"wheel");
  tool("browser_key","Dispatch a keyboard key such as Enter, Tab, Escape or ArrowDown.",{key:z.string(),tabId:z.number().optional()},"key");
  tool("browser_wait","Wait for a CSS selector to become visible (max 30 seconds).",{selector:z.string(),timeout:z.number().optional(),tabId:z.number().optional()},"wait");
  tool("browser_move","Move the visible blue cursor.",{x:z.number(),y:z.number(),tabId:z.number().optional()},"move");
