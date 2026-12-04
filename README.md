@@ -4,16 +4,16 @@ An Android-first browser-control extension that connects Kiwi Browser to Claude 
 
 ## Project status
 
-- Current working baseline: V4 (local Termux project).
-- Planned next release: V5.
+- Preserved baseline: V4.
+- Current development version: V5.0.0 (automatic bridge reconnection).
 - V5 direction: fully automatic task mode with an emergency Stop control, visible cursor/activity, multi-tab research, efficient page reading, and a compact assistant status character.
 - Sensitive actions such as payments, destructive actions, and submitting credentials must require explicit user approval.
 
 ## Repository layout
 
-- `extension/` — Kiwi Browser extension source. The exact tested local files will be added here; do not replace them with untested examples.
+- `extension/` — Kiwi Browser extension source.
+- `bridge/` — local Node.js bridge and MCP server.
 - `docs/` — setup, usage, troubleshooting, architecture, and release notes.
-- `README.md` — project overview and development status.
 
 ## Development rules
 
