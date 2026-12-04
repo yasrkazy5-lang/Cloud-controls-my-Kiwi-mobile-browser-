@@ -2,7 +2,7 @@
   if (window.__claudeKiwiInstalled) return;
   window.__claudeKiwiInstalled = true;
 
-  const history = [];
+  const history = [];\n  const readCache = new Map();
   const log = (action, detail = "") => {
     history.push({ at: new Date().toISOString(), action, detail: String(detail).slice(0, 180) });
     if (history.length > 50) history.shift();
@@ -52,7 +52,7 @@
     document.documentElement.appendChild(ring);
     requestAnimationFrame(()=>{ring.style.width="46px";ring.style.height="46px";ring.style.opacity="0"});
     setTimeout(()=>ring.remove(),450);
-    el.click(); log("click", el.tagName); setAssistantState("جاهز");
+    el.click(); log("click", el.tagName); readCache.clear(); setAssistantState("جاهز");
     return {clicked:el.tagName,text:(el.innerText||el.getAttribute("aria-label")||"").slice(0,160)};
   };
   const read = (options = {}) => {
@@ -125,7 +125,7 @@
   chrome.runtime.onMessage.addListener((msg,sender,sendResponse) => {
     (async()=>{
       const a=msg.action; let result=null;
-      if(a==="read") result=read(msg.options||{});
+      if(a==="read") result=read(msg.options||msg);
       else if(a==="highlight")result=highlight(String(msg.selector||""));
       else if(a==="ask_user")result=await askUser(msg);
       else if(a==="explain")result=explain(msg);
