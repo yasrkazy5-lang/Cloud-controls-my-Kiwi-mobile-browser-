@@ -58,6 +58,16 @@ async function handleCommand(command){
     await chrome.tabs.update(id,{url});
     return {searching:true,engine,tabId:id,url};
   }
+  if(command.action==="tab_duplicate"){const t=await chrome.tabs.duplicate(Number(command.tabId));return {id:t.id,url:t.url,title:t.title};}
+  if(command.action==="tab_reload"){const id=command.tabId??await activeTabId();await chrome.tabs.reload(id,{bypassCache:!!command.bypassCache});return {reloading:true,tabId:id};}
+  if(command.action==="tab_info"){const id=command.tabId??await activeTabId();const t=await chrome.tabs.get(id);const zoom=await chrome.tabs.getZoom(id);return {id:t.id,url:t.url,title:t.title,status:t.status,active:t.active,pinned:t.pinned,muted:!!t.mutedInfo?.muted,zoom};}
+  if(command.action==="tab_set_zoom"){const id=command.tabId??await activeTabId();const zoom=Number(command.zoom);if(!Number.isFinite(zoom)||zoom<0.25||zoom>5)throw new Error("Zoom must be between 0.25 and 5");await chrome.tabs.setZoom(id,zoom);return {tabId:id,zoom};}
+  if(command.action==="tab_get_zoom"){const id=command.tabId??await activeTabId();return {tabId:id,zoom:await chrome.tabs.getZoom(id)};}
+  if(command.action==="tab_mute"){const id=command.tabId??await activeTabId();await chrome.tabs.update(id,{muted:!!command.muted});return {tabId:id,muted:!!command.muted};}
+  if(command.action==="tab_pin"){const id=command.tabId??await activeTabId();await chrome.tabs.update(id,{pinned:!!command.pinned});return {tabId:id,pinned:!!command.pinned};}
+  if(command.action==="tab_move"){const id=command.tabId??await activeTabId();const props={index:Math.max(0,Number(command.index)||0)};if(Number.isInteger(command.windowId))props.windowId=command.windowId;const t=await chrome.tabs.move(id,props);return {tabId:t.id,index:t.index,windowId:t.windowId};}
+  if(command.action==="tab_wait_url"){const id=command.tabId??await activeTabId();const contains=String(command.contains||"");if(!contains)throw new Error("URL substring is required");const timeout=Math.min(Math.max(Number(command.timeout)||15000,500),60000);const current=await chrome.tabs.get(id);if((current.url||"").includes(contains))return {matched:true,url:current.url};return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{chrome.tabs.onUpdated.removeListener(listener);reject(new Error("Timed out waiting for URL containing: "+contains));},timeout);function listener(tabId,change,tab){if(tabId===id&&tab.url?.includes(contains)){clearTimeout(timer);chrome.tabs.onUpdated.removeListener(listener);resolve({matched:true,url:tab.url});}}chrome.tabs.onUpdated.addListener(listener);});}
+  if(command.action==="tab_wait_complete"){const id=command.tabId??await activeTabId();await waitForTabComplete(id,Math.min(Math.max(Number(command.timeout)||20000,500),60000));const t=await chrome.tabs.get(id);return {complete:true,tabId:id,url:t.url,title:t.title};}
   if(command.action==="research_tabs")return researchTabs(command.urls);
   if(command.action==="tabs_list")return (await chrome.tabs.query({})).map(t=>({id:t.id,title:t.title,url:t.url,active:t.active}));
   if(command.action==="tab_open"){const t=await chrome.tabs.create({url:command.url,active:command.active!==false});return {id:t.id,url:t.url};}
