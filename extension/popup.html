@@ -1,0 +1,26 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{width:280px;background:#101923;color:white;font:14px Arial;padding:14px}
+h3{color:#48aaff;margin:0 0 12px}
+button,input{width:100%;box-sizing:border-box;padding:11px;margin:5px 0;border:0;border-radius:7px}
+button{background:#167bd1;color:white;font-weight:bold}
+input{background:#263746;color:white}
+#status{color:#9fcfff;overflow-wrap:anywhere;margin-top:10px}
+</style>
+</head>
+<body>
+<h3>Claude Kiwi Controller</h3>
+<button id="read">قراءة الصفحة</button>
+<button id="move">إظهار المؤشر</button>
+<button id="click">اختبار النقر بالمنتصف</button>
+<input id="text" placeholder="اكتب نصًا في الخانة المحددة">
+<button id="type">إدخال النص</button>
+<button id="hide">إخفاء المؤشر</button>
+<div id="status">جاهز</div>
+<script src="popup.js"></script>
+</body>
+</html>
