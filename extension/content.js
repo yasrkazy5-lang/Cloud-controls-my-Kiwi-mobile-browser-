@@ -57,7 +57,7 @@
     return {clicked:el.tagName,text:(el.innerText||el.getAttribute("aria-label")||"").slice(0,160)};
   };
   const read = (options = {}) => {
-    const cacheKey=JSON.stringify([location.href,options.selector||"",options.includeText!==false,options.textLimit||2500,options.limit||30]);
+    const cacheKey=JSON.stringify([location.href,options.selector||"",options.includeText!==false,options.textLimit||1800,options.limit||25]);
     const cached=readCache.get(cacheKey);if(cached&&Date.now()-cached.at<2000)return cached.value;
     const selector=options.selector||'a,button,input,textarea,select,[role="button"],[role="link"],[contenteditable="true"],summary';
     let elements=[];
