@@ -36,7 +36,8 @@
     let selector = el.id ? "#" + CSS.escape(el.id) : "";
     if (!selector && name) selector = el.tagName.toLowerCase() + '[name="' + CSS.escape(name) + '"]';
     if (!selector) selector = el.tagName.toLowerCase() + (el.classList.length ? "." + [...el.classList].slice(0,2).map(CSS.escape).join(".") : "") + ":nth-of-type(" + (i + 1) + ")";
-    const currentValue=isSensitive?"[REDACTED]":(el.matches("input[type=checkbox],input[type=radio]")?(el.checked?"checked":"unchecked"):(el.tagName==="SELECT"?(el.options[el.selectedIndex]?.text||el.value):("value" in el?String(el.value||"").slice(0,100):"")));\n    const choices=el.tagName==="SELECT"?[...el.options].slice(0,12).map(o=>({label:o.text,value:o.value,selected:o.selected})):undefined;
+    const currentValue=isSensitive?"[REDACTED]":(el.matches("input[type=checkbox],input[type=radio]")?(el.checked?"checked":"unchecked"):(el.tagName==="SELECT"?(el.options[el.selectedIndex]?.text||el.value):("value" in el?String(el.value||"").slice(0,100):"")));
+    const choices=el.tagName==="SELECT"?[...el.options].slice(0,12).map(o=>({label:o.text,value:o.value,selected:o.selected})):undefined;
     return {tag:el.tagName.toLowerCase(),role:el.getAttribute("role")||"",text:String(label).trim().replace(/\s+/g," ").slice(0,100),selector,x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2),type,sensitive:isSensitive,currentValue,choices};
   };
   const find = selector => { try { return selector ? document.querySelector(selector) : null; } catch { return null; } };
