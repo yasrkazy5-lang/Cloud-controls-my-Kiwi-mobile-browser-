@@ -6,7 +6,7 @@ Implemented in source on `main` (requires device testing):
 - DOM-first page reading with visible interactive controls, labels, selectors and viewport coordinates.
 - Click by CSS selector, coordinates, or visible button/link text.
 - Text entry, multi-field form filling, scrolling, keyboard events, and wait-for-visible-selector.
-- Tab listing, opening, switching, closing, URL navigation, back and forward.
+- Tab listing, opening, switching, closing, URL navigation, back and forward.\n- Bounded multi-tab research: opens up to four URLs with at most two page loads/read operations in flight.
 - Visible-tab JPEG screenshot capture through the extension background.
 - Per-page recent action history.
 - Emergency stop clears queued commands and rejects new bridge commands until resumed.
