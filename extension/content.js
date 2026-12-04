@@ -45,7 +45,7 @@
     setAssistantState("ينقر");
     if (!el) throw new Error("Element not found");
     const actionLabel=(el.innerText||el.value||el.getAttribute("aria-label")||"").trim().toLowerCase();
-    if (!approved && (el.matches("button[type=submit],input[type=submit]") || /^(pay|purchase|buy|delete|remove|send|submit|confirm payment|place order|save|apply|update|reboot|restart|factory reset|restore|enable|disable)/i.test(actionLabel))) throw new Error("Sensitive action blocked: use the explicit on-page approval tool.");
+    if (!approved && (el.matches("button[type=submit],input[type=submit]") || /^(pay|purchase|buy|delete|remove|send|submit|confirm payment|place order|save|apply|update|reboot|restart|factory reset|restore|enable|disable|حفظ|تطبيق|تأكيد|إعادة تشغيل|إعادة ضبط|حذف|إرسال|شراء|دفع|تفعيل|تعطيل)/i.test(actionLabel))) throw new Error("Sensitive action blocked: use the explicit on-page approval tool.");
     const r=el.getBoundingClientRect(); x ??= r.left+r.width/2; y ??= r.top+r.height/2;
     move(x,y);
     const ring=document.createElement("div");
