@@ -1,15 +1,17 @@
 # Kiwi Browser extension
 
-This directory contains the Manifest V3 extension source.
+Manifest V3 source for Claude Kiwi V5.
 
-## V5.0.0
+Implemented source capabilities:
+- automatic bridge reconnect, heartbeat and retry backoff;
+- concise DOM reading plus interactive element labels, selectors and coordinates;
+- click by selector, coordinates or visible text;
+- text entry, multi-field form filling, keyboard events, scrolling and wait-for-element;
+- tab list/open/switch/close/navigation/back/forward through the background worker;
+- visible-tab JPEG screenshot capture;
+- recent page action history;
+- emergency STOP and resume controls in the popup.
 
-The background worker and content script include automatic bridge reconnection:
-- reconnect after a port disconnect;
-- retry with bounded exponential backoff;
-- send a heartbeat every 20 seconds;
-- restart bridge polling when a page reconnects.
+Install/update: reload once from `kiwi://extensions`; existing tabs may need one refresh. Browser-internal and restricted pages cannot host content scripts.
 
-After replacing the extension files, reload the extension once from `kiwi://extensions`. Normal page navigation should then reconnect without manually reloading the extension or toggling the cursor.
-
-The extension cannot inject into browser-internal or restricted pages.
+These capabilities are source implementations and require testing on the target Kiwi/Android version. STOP clears queued work and blocks new commands; it cannot guarantee interruption of a page script already running. Password entry and submit-like actions are blocked for manual review. Do not use unattended automation for purchases, destructive actions, credential submission, or sending forms.
