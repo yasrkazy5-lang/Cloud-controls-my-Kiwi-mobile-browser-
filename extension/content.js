@@ -209,8 +209,17 @@
   window.addEventListener("pagehide", () => {
     stopped = true;
     if (retryTimer) clearTimeout(retryTimer);
+    retryTimer = null;
     clearHeartbeat();
     try { port?.disconnect(); } catch {}
     port = null;
-  }, { once: true });
+  });
+
+  // Pages restored from the back-forward cache do not rerun content scripts.
+  window.addEventListener("pageshow", () => {
+    if (!stopped) return;
+    stopped = false;
+    retryDelay = 500;
+    connect();
+  });
 })();
