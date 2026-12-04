@@ -162,7 +162,7 @@
       else if(a==="confirm_change")result=await confirmAndClick(msg);
       else if(a==="confirm_fill")result=await confirmAndFill(msg);
       else if(a==="move"){move(Number(msg.x??innerWidth/2),Number(msg.y??innerHeight/2));result="cursor moved";}
-      else if(a==="hide"){cursor.style.display="none";result="cursor hidden";}
+      else if(a==="hide"){cursor.style.display="none";result="cursor hidden";}\n      else if(a==="history_back"){history.back();result="went back";}\n      else if(a==="history_forward"){history.forward();result="went forward";}
       else if(a==="click"){const el=msg.selector?find(msg.selector):document.elementFromPoint(Number(msg.x??innerWidth/2),Number(msg.y??innerHeight/2));result=click(el,msg.x,msg.y);}
       else if(a==="click_text"){const wanted=String(msg.text||"").trim().toLowerCase();const el=[...document.querySelectorAll("a,button,[role=button],input[type=submit]")].find(e=>visible(e)&&(e.innerText||e.value||e.getAttribute("aria-label")||"").trim().toLowerCase().includes(wanted));result=click(el);}
       else if(a==="type"){if(isRouterPage())throw new Error("Router settings require browser_confirm_and_fill_settings so you can review old and new values first.");result=typeInto(msg.selector?find(msg.selector):document.activeElement,String(msg.text??""));}
