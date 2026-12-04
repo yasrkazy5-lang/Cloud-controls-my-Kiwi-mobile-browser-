@@ -94,7 +94,7 @@
     setAssistantState("والله ما أشوف");
     const el=overlay("ck-user-question",'<div style="background:#10283d;color:white;border:2px solid #168cff;border-radius:14px;padding:16px;width:min(360px,95%)"><div style="font-size:25px">🙈 <b>والله ما أشوف</b></div><p id="ck-q"></p><input id="ck-a" type="text" autocomplete="off" style="width:100%;box-sizing:border-box;padding:12px;background:#071827;color:white;border:1px solid #168cff;border-radius:8px"><p style="font-size:11px;color:#b9cce0">لا تدخل كلمة مرور أو رمز تحقق هنا؛ أدخل الأسرار يدويًا في الموقع.</p><button id="ck-send" style="padding:10px;background:#168cff;color:white;border:0;border-radius:8px">إرسال</button> <button id="ck-cancel" style="padding:10px;background:#475569;color:white;border:0;border-radius:8px">إلغاء</button></div>');
     el.querySelector("#ck-q").textContent=String(options.prompt||"محتاج معلومة منك");
-    const finish=value=>{el.remove();setAssistantState("جاهز");resolve(value);};
+    let timer;const finish=value=>{clearTimeout(timer);el.remove();setAssistantState("جاهز");resolve(value);};timer=setTimeout(()=>finish({submitted:false,timeout:true}),300000);
     el.querySelector("#ck-send").onclick=()=>finish({submitted:true,value:el.querySelector("#ck-a").value});
     el.querySelector("#ck-cancel").onclick=()=>finish({submitted:false,cancelled:true});
     el.querySelector("#ck-a").focus();
