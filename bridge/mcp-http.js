@@ -11,7 +11,7 @@ function createServer(){
  tool("browser_read","Read page text and up to 100 visible interactive controls with labels, selectors and coordinates.",{},"read");
  tool("browser_click","Click page coordinates or a CSS selector.",{x:z.number().optional(),y:z.number().optional(),selector:z.string().optional(),tabId:z.number().optional()},"click");
  tool("browser_click_text","Click a visible link or button by its text.",{text:z.string(),tabId:z.number().optional()},"click_text");
- tool("browser_type","Enter text into the focused field or a CSS selector.",{text:z.string(),selector:z.string().optional(),tabId:z.number().optional()},"type");
+ tool("browser_type","Enter non-sensitive text into the focused field or a CSS selector. Password fields are blocked.",{text:z.string(),selector:z.string().optional(),tabId:z.number().optional()},"type");
  tool("browser_fill_form","Fill a list of fields using CSS selectors and values.",{fields:z.array(z.object({selector:z.string(),value:z.string()})),tabId:z.number().optional()},"fill_form");
  tool("browser_scroll","Scroll the page up or down.",{direction:z.enum(["up","down"]),amount:z.number().optional(),tabId:z.number().optional()},"scroll");
  tool("browser_key","Dispatch a keyboard key such as Enter, Tab, Escape or ArrowDown.",{key:z.string(),tabId:z.number().optional()},"key");
