@@ -22,4 +22,4 @@ jobs:
       - name: Check manifest JSON
         run: node -e "JSON.parse(require('fs').readFileSync('extension/manifest.json','utf8'))"
       - name: Install bridge dependencies
-        run: npm ci --prefix bridge
+        run: npm install --prefix bridge --ignore-scripts --no-audit --no-fund
