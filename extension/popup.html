@@ -1,8 +1,9 @@
 <!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
-body{width:300px;background:#101923;color:#eef6ff;font:14px Arial;padding:13px}h3{color:#48aaff;margin:0 0 10px}button,input{width:100%;box-sizing:border-box;padding:10px;margin:4px 0;border:0;border-radius:7px}button{background:#167bd1;color:white;font-weight:bold}button.danger{background:#a92d3b}button.secondary{background:#35495c}input{background:#263746;color:white}#status{color:#9fcfff;overflow-wrap:anywhere;margin-top:9px;white-space:pre-wrap}
+body{width:310px;background:#101923;color:#eef6ff;font:14px Arial;padding:13px}h3{color:#48aaff;margin:0 0 10px}button,input{width:100%;box-sizing:border-box;padding:10px;margin:4px 0;border:0;border-radius:7px}button{background:#167bd1;color:white;font-weight:bold}button.danger{background:#a92d3b}button.secondary{background:#35495c}input{background:#263746;color:white}#status{color:#9fcfff;overflow-wrap:anywhere;margin-top:9px;white-space:pre-wrap}#updates{display:none;background:#1b2a38;border:1px solid #35536d;border-radius:8px;padding:10px;margin-top:8px;white-space:pre-wrap;line-height:1.5}#updates a{color:#70c3ff}
 </style></head><body><h3>Claude Kiwi V5</h3>
 <button id="read">قراءة ذكية للصفحة</button><button id="tabs" class="secondary">عرض التبويبات</button>
 <button id="move">إظهار المؤشر</button><input id="text" placeholder="النص المراد إدخاله"><button id="type">إدخال النص</button>
-<button id="stop" class="danger">إيقاف طارئ STOP</button><button id="resume" class="secondary">استئناف التشغيل</button><div id="status">جاهز</div>
+<button id="stop" class="danger">إيقاف طارئ STOP</button><button id="resume" class="secondary">استئناف التشغيل</button>
+<button id="updatesBtn" class="secondary">التحديثات ومواصفات الإصدار</button><div id="updates"></div><div id="status">جاهز</div>
 <script src="popup.js"></script></body></html>
