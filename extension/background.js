@@ -1,125 +1,52 @@
-let pollingTask = null;
-let pollingController = null;
-const bridgePorts = new Set();
+let pollingTask=null,pollingController=null;
+const bridgePorts=new Set();
+let emergencyStopped=false;
 
-async function sendToPage(command) {
-  const tabs = await chrome.tabs.query({
-    active: true,
-    lastFocusedWindow: true
-  });
-
-  if (!tabs.length || !tabs[0].id)
-    throw new Error("No active tab");
-
-  const tabId = tabs[0].id;
-
-  await chrome.scripting.executeScript({
-    target: { tabId },
-    files: ["content.js"]
-  });
-
-  return await chrome.tabs.sendMessage(tabId, command);
+function sleep(ms,signal){return new Promise((resolve,reject)=>{if(signal.aborted)return reject(new Error("aborted"));const t=setTimeout(resolve,ms);signal.addEventListener("abort",()=>{clearTimeout(t);reject(new Error("aborted"));},{once:true});});}
+async function activeTabId(){const tabs=await chrome.tabs.query({active:true,lastFocusedWindow:true});if(!tabs[0]?.id)throw new Error("No active tab");return tabs[0].id;}
+async function pageCommand(command){
+  if(emergencyStopped)throw new Error("Emergency STOP is active. Resume explicitly before sending commands.");
+  const tabId=command.tabId??await activeTabId();
+  const tab=await chrome.tabs.get(tabId);
+  if(!tab||!tab.url||/^(chrome|kiwi|about|edge):\\/\\//i.test(tab.url))throw new Error("This browser page does not allow extension scripting");
+  await chrome.scripting.executeScript({target:{tabId},files:["content.js"]});
+  return chrome.tabs.sendMessage(tabId,command);
 }
-
-function delay(ms, signal) {
-  return new Promise((resolve, reject) => {
-    if (signal.aborted) return reject(new Error("Polling stopped"));
-    const timer = setTimeout(resolve, ms);
-    signal.addEventListener("abort", () => {
-      clearTimeout(timer);
-      reject(new Error("Polling stopped"));
-    }, { once: true });
-  });
+async function handleCommand(command){
+  if(command.action==="tabs_list")return (await chrome.tabs.query({})).map(t=>({id:t.id,title:t.title,url:t.url,active:t.active}));
+  if(command.action==="tab_open"){const t=await chrome.tabs.create({url:command.url,active:command.active!==false});return {id:t.id,url:t.url};}
+  if(command.action==="tab_switch"){await chrome.tabs.update(Number(command.tabId),{active:true});return {switched:Number(command.tabId)};}
+  if(command.action==="tab_close"){await chrome.tabs.remove(Number(command.tabId));return {closed:Number(command.tabId)};}
+  if(command.action==="navigate"){const id=command.tabId??await activeTabId();await chrome.tabs.update(id,{url:command.url});return {navigating:true,tabId:id,url:command.url};}
+  if(command.action==="go_back"||command.action==="go_forward"){const id=command.tabId??await activeTabId();await chrome.tabs.goBack(id).catch(async()=>{await chrome.tabs.goForward(id);});return {navigated:command.action,tabId:id};}
+  if(command.action==="screenshot"){const id=command.tabId??await activeTabId();const t=await chrome.tabs.get(id);if(!t.active)await chrome.tabs.update(id,{active:true});const dataUrl=await chrome.tabs.captureVisibleTab(t.windowId,{format:"jpeg",quality:65});return {dataUrl,tabId:id};}
+  return pageCommand(command);
 }
-
-async function pollBridge(signal) {
-  while (bridgePorts.size > 0 && !signal.aborted) {
-    try {
-      const response = await fetch("http://127.0.0.1:8765/next", {
-        cache: "no-store",
-        signal
-      });
-      if (!response.ok) throw new Error("Bridge HTTP " + response.status);
-
-      const command = await response.json();
-      if (!command || !command.id) continue;
-
+async function pollBridge(signal){
+  while(bridgePorts.size>0&&!signal.aborted){
+    try{
+      const r=await fetch("http://127.0.0.1:8765/next",{cache:"no-store",signal});
+      if(!r.ok)throw new Error("Bridge HTTP "+r.status);
+      const cmd=await r.json();if(!cmd?.id)continue;
       let result;
-      try {
-        result = await sendToPage(command);
-      } catch (error) {
-        result = { ok: false, error: error.message };
-      }
-
-      if (signal.aborted) break;
-
-      await fetch("http://127.0.0.1:8765/result", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: command.id, result }),
-        signal
-      });
-    } catch (error) {
-      if (signal.aborted) break;
-      try {
-        await delay(1200, signal);
-      } catch {
-        break;
-      }
-    }
+      try{result=await handleCommand(cmd);}catch(e){result={ok:false,error:e.message};}
+      if(signal.aborted)break;
+      await fetch("http://127.0.0.1:8765/result",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:cmd.id,result}),signal});
+    }catch(e){if(signal.aborted)break;try{await sleep(1000,signal);}catch{break;}}
   }
 }
-
-function startPolling() {
-  if (pollingTask || bridgePorts.size === 0) return;
-
-  const controller = new AbortController();
-  pollingController = controller;
-
-  pollingTask = pollBridge(controller.signal).finally(() => {
-    if (pollingController === controller) pollingController = null;
-    pollingTask = null;
-
-    // A page may reconnect while the previous long-poll request is closing.
-    if (bridgePorts.size > 0) startPolling();
-  });
-}
-
-chrome.runtime.onConnect.addListener(port => {
-  if (port.name !== "kiwi-bridge") return;
-
-  bridgePorts.add(port);
-  startPolling();
-
-  port.onMessage.addListener(message => {
-    if (message?.type === "heartbeat") {
-      try {
-        port.postMessage({ type: "heartbeat_ack", at: Date.now() });
-      } catch {
-        // The port may be closing; content.js will reconnect automatically.
-      }
-    }
-  });
-
-  port.onDisconnect.addListener(() => {
-    bridgePorts.delete(port);
-    if (bridgePorts.size === 0 && pollingController) {
-      pollingController.abort();
-    }
-  });
+function startPolling(){if(pollingTask||!bridgePorts.size)return;const c=new AbortController();pollingController=c;pollingTask=pollBridge(c.signal).finally(()=>{if(pollingController===c)pollingController=null;pollingTask=null;if(bridgePorts.size)startPolling();});}
+chrome.runtime.onConnect.addListener(port=>{
+  if(port.name!=="kiwi-bridge")return;
+  bridgePorts.add(port);startPolling();
+  port.onMessage.addListener(m=>{if(m?.type==="heartbeat")try{port.postMessage({type:"heartbeat_ack",at:Date.now()});}catch{}});
+  port.onDisconnect.addListener(()=>{bridgePorts.delete(port);if(!bridgePorts.size&&pollingController)pollingController.abort();});
 });
-
-chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (msg.target !== "page") return;
-
-  (async () => {
-    try {
-      const result = await sendToPage(msg.command);
-      sendResponse({ ok: true, result });
-    } catch (error) {
-      sendResponse({ ok: false, error: error.message });
-    }
-  })();
-
-  return true;
+chrome.runtime.onMessage.addListener((msg,sender,sendResponse)=>{
+  (async()=>{try{
+    if(msg?.type==="emergency_stop"){emergencyStopped=true;await fetch("http://127.0.0.1:8765/stop",{method:"POST"}).catch(()=>{});sendResponse({ok:true,stopped:true});return;}
+    if(msg?.type==="resume"){emergencyStopped=false;await fetch("http://127.0.0.1:8765/resume",{method:"POST"}).catch(()=>{});sendResponse({ok:true,resumed:true});return;}
+    if(msg?.target==="page"){const r=await handleCommand(msg.command);sendResponse({ok:true,result:r});return;}
+    sendResponse({ok:false,error:"Unknown message"});
+  }catch(e){sendResponse({ok:false,error:e.message});}})();return true;
 });
