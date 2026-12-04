@@ -4,7 +4,10 @@ An Android-first browser-control extension that connects Kiwi Browser to Claude 
 
 ## Download V5
 
-The packaged extension and bridge are published in [releases/Claude-Kiwi-V5.zip](releases/Claude-Kiwi-V5.zip). Download the ZIP, extract it, then load the `extension/` folder in Kiwi Browser from `kiwi://extensions`.
+- **Latest release and update notes:** [GitHub Releases](https://github.com/yasrkazy5-lang/Cloud-controls-my-Kiwi-mobile-browser-/releases/latest)
+- **Source ZIP in the repository:** [releases/Claude-Kiwi-V5.zip](releases/Claude-Kiwi-V5.zip)
+
+Download the ZIP from the V5 Release **Assets**, extract it, then load the `extension/` folder in Kiwi Browser from `kiwi://extensions`.
 
 The extension popup includes **التحديثات ومواصفات الإصدار**. It checks the latest GitHub Release and displays its version, publication date, and release notes when a Release is published.
 
@@ -12,8 +15,8 @@ The extension popup includes **التحديثات ومواصفات الإصدا�
 
 - Preserved baseline: V4.
 - Current development version: V5.0.0.
-- V5 direction: fully automatic task mode with an emergency Stop control, visible cursor/activity, multi-tab research, efficient page reading, and a compact assistant status character.
-- Sensitive actions such as payments, destructive actions, and submitting credentials must require explicit user approval.
+- V5 direction: automatic task mode with an emergency Stop control, visible cursor/activity, multi-tab research, efficient page reading, and a compact assistant status character.
+- Sensitive actions such as payments, destructive actions, and submitting credentials require explicit user approval or manual user action.
 
 ## Repository layout
 
@@ -24,7 +27,7 @@ The extension popup includes **التحديثات ومواصفات الإصدا�
 
 ## V5 implemented source features
 
-See [V5 feature status](docs/V5-STATUS.md) for implemented capabilities and known limitations.
+See [V5 feature status](docs/V5-STATUS.md) and [V5 release notes](docs/RELEASE_NOTES_V5.md) for implemented capabilities and known limitations.
 
 ## Development rules
 
