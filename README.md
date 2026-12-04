@@ -2,10 +2,16 @@
 
 An Android-first browser-control extension that connects Kiwi Browser to Claude through a local Node.js bridge and an MCP HTTP server.
 
+## Download V5
+
+The packaged extension and bridge are published in [releases/Claude-Kiwi-V5.zip](releases/Claude-Kiwi-V5.zip). Download the ZIP, extract it, then load the `extension/` folder in Kiwi Browser from `kiwi://extensions`.
+
+The extension popup includes **التحديثات ومواصفات الإصدار**. It checks the latest GitHub Release and displays its version, publication date, and release notes when a Release is published.
+
 ## Project status
 
 - Preserved baseline: V4.
-- Current development version: V5.0.0 (automatic bridge reconnection).
+- Current development version: V5.0.0.
 - V5 direction: fully automatic task mode with an emergency Stop control, visible cursor/activity, multi-tab research, efficient page reading, and a compact assistant status character.
 - Sensitive actions such as payments, destructive actions, and submitting credentials must require explicit user approval.
 
@@ -14,10 +20,11 @@ An Android-first browser-control extension that connects Kiwi Browser to Claude 
 - `extension/` — Kiwi Browser extension source.
 - `bridge/` — local Node.js bridge and MCP server.
 - `docs/` — setup, usage, troubleshooting, architecture, and release notes.
+- `releases/` — downloadable ZIP packages.
 
 ## V5 implemented source features
 
-See [V5 feature status](docs/V5-STATUS.md) for the implemented capabilities and known limitations.
+See [V5 feature status](docs/V5-STATUS.md) for implemented capabilities and known limitations.
 
 ## Development rules
 
