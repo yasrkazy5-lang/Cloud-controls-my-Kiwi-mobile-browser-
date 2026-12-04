@@ -99,6 +99,23 @@
     el.querySelector("#ck-cancel").onclick=()=>finish({submitted:false,cancelled:true});
     el.querySelector("#ck-a").focus();
   });
+  const manualEntry=options=>new Promise(resolve=>{
+    const target=find(options.selector);
+    if(!target)throw new Error("Field not found: "+options.selector);
+    target.scrollIntoView({behavior:"smooth",block:"center"});
+    const oldOutline=target.style.outline,oldShadow=target.style.boxShadow;
+    target.style.outline="3px solid #168cff";target.style.boxShadow="0 0 0 5px #168cff55";
+    setAssistantState("والله ما أشوف");
+    const panel=document.createElement("div");panel.id="ck-manual-entry";
+    panel.style.cssText="position:fixed;right:10px;bottom:70px;z-index:2147483647;width:min(300px,88vw);background:#10283d;color:white;border:2px solid #168cff;border-radius:13px;padding:13px;box-shadow:0 5px 24px #0009;font:13px Arial";
+    const face=document.createElement("div");face.textContent="🤖 🙈 والله ما أشوف";face.style.cssText="font-size:17px;font-weight:bold;margin-bottom:8px";
+    const message=document.createElement("div");message.textContent=String(options.prompt||"أدخل المطلوب بنفسك في الخانة المحددة بالموقع. لن أقرأ القيمة.");message.style.cssText="line-height:1.5;margin-bottom:10px";
+    const done=document.createElement("button");done.textContent="دخلتها بنفسي — تم";done.style.cssText="padding:9px 12px;background:#168cff;color:white;border:0;border-radius:8px";
+    const cancel=document.createElement("button");cancel.textContent="إلغاء";cancel.style.cssText="padding:9px 12px;margin-right:7px;background:#475569;color:white;border:0;border-radius:8px";
+    panel.append(face,message,done,cancel);document.documentElement.appendChild(panel);
+    let timer;const finish=value=>{clearTimeout(timer);target.style.outline=oldOutline;target.style.boxShadow=oldShadow;panel.remove();setAssistantState("جاهز");resolve(value);};
+    done.onclick=()=>finish({completed:true,manualEntry:true});cancel.onclick=()=>finish({completed:false,cancelled:true});timer=setTimeout(()=>finish({completed:false,timeout:true}),300000);
+  });
   const explain=options=>{
     const el=overlay("ck-explanation",'<div style="background:#10283d;color:white;border:2px solid #168cff;border-radius:14px;padding:18px;width:min(440px,95%);max-height:80vh;overflow:auto"><h3 id="ck-ex-title" style="color:#69baff"></h3><div id="ck-ex-body" style="line-height:1.7;white-space:pre-wrap"></div><button id="ck-ex-close" style="margin-top:14px;padding:10px;background:#168cff;color:white;border:0;border-radius:8px">إغلاق</button></div>');
     el.querySelector("#ck-ex-title").textContent=String(options.title||"شرح");
@@ -157,7 +174,7 @@
       const a=msg.action; let result=null;
       if(a==="read") result=read(msg.options||msg);
       else if(a==="highlight")result=highlight(String(msg.selector||""));
-      else if(a==="ask_user")result=await askUser(msg);
+      else if(a==="ask_user")result=await askUser(msg);\n      else if(a==="manual_entry")result=await manualEntry(msg);
       else if(a==="explain")result=explain(msg);
       else if(a==="confirm_change")result=await confirmAndClick(msg);
       else if(a==="confirm_fill")result=await confirmAndFill(msg);
